@@ -56,8 +56,15 @@ export function Landing() {
     let scene: { setProgress(v: number): void; dispose(): void } | undefined;
     let trigger: ScrollTrigger | undefined;
     let cancelled = false;
-    // Three.js is only downloaded when the scene is really shown.
-    import('../three/network')
+    // Three.js is only downloaded when the scene is really shown, and only once
+    // the page is readable and the browser has a quiet moment.
+    const whenIdle = () => new Promise<void>((resolve) => {
+      const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 2000 }) : setTimeout(resolve, 300));
+      if (document.readyState === 'complete') idle();
+      else addEventListener('load', idle, { once: true });
+    });
+    whenIdle()
+      .then(() => import('../three/network'))
       .then(({ createNetwork }) => {
         if (cancelled || !host.current) return;
         scene = createNetwork(host.current, { animate: true, onError: () => setFailed(true) });

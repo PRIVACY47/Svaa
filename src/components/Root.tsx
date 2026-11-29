@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { useAppearance } from '../lib/appearance';
 import { usePointerEffects } from '../lib/pointerFx';
 import { Ambient } from './Ambient';
-import { Toasts } from './Shell';
+import { Toasts } from './Toasts';
 
 /** Things every screen needs, with or without the sidebar. */
 export function Root() {

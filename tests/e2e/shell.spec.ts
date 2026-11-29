@@ -54,6 +54,7 @@ test('dialogs trap focus and return it', async ({ page }) => {
 
 test('skip link, capture shortcut and saved work', async ({ page }) => {
   await page.goto('/#/home');
+  await expect(page.locator('h1')).toBeVisible(); // screens now load on demand
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');

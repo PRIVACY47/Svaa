@@ -69,9 +69,11 @@ function shapes(count: number) {
 
 export function createNetwork(host: HTMLElement, options: { animate: boolean; onError: () => void }) {
   const small = innerWidth < 760;
-  const count = small ? 110 : 240;
+  const count = small ? 80 : 240;
   const renderer = new THREE.WebGLRenderer({ antialias: !small, alpha: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(small ? 1 : Math.min(devicePixelRatio, 1.5));
+  // Checking every shader blocks the page while the GPU compiles; only needed in development.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   host.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -133,7 +135,8 @@ export function createNetwork(host: HTMLElement, options: { animate: boolean; on
   tubeColors(halo);
   const threadMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true });
   const haloMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.16, depthWrite: false });
-  world.add(new THREE.Mesh(tube, threadMaterial), new THREE.Mesh(halo, haloMaterial));
+  world.add(new THREE.Mesh(tube, threadMaterial));
+  if (!small) world.add(new THREE.Mesh(halo, haloMaterial));
 
   const palette = [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()];
   const blend = (t: number, target: THREE.Color) => {
@@ -168,6 +171,7 @@ export function createNetwork(host: HTMLElement, options: { animate: boolean; on
   };
 
   let target = 0, progress = 0, time = 0, frame = 0, last = 0;
+  let disposed = false;
   const mouse = new THREE.Vector2(0, 0);
   const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -208,7 +212,7 @@ export function createNetwork(host: HTMLElement, options: { animate: boolean; on
 
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
-    if (document.hidden || now - last < (small ? 32 : 15)) return;
+    if (document.hidden || now - last < (small ? 48 : 15)) return;
     time += Math.min(0.05, (now - last) / 1000);
     last = now;
     progress += (target - progress) * 0.08;
@@ -238,13 +242,15 @@ export function createNetwork(host: HTMLElement, options: { animate: boolean; on
   renderer.domElement.addEventListener('webglcontextlost', lost);
   if (options.animate) {
     addEventListener('pointermove', move, { passive: true });
-    frame = requestAnimationFrame(loop);
+    // Let the GPU compile in the background before the first frame.
+    renderer.compileAsync(scene, camera).then(() => { if (!disposed) frame = requestAnimationFrame(loop); });
   }
 
   return {
     /** 0 to 4, one unit per chapter. */
     setProgress(value: number) { target = value; },
     dispose() {
+      disposed = true;
       cancelAnimationFrame(frame);
       theme.disconnect();
       removeEventListener('resize', resize);

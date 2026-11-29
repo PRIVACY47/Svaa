@@ -2,7 +2,7 @@
 
 Branch: `redesign/classic-futuristic` (from `draft`, commit `8548be6`). Nothing is committed or pushed.
 
-**Status: stages 1 to 4 and the landing page built. Stage 5 performance work remains.**
+**Status: all stages built. Lighthouse targets met on the landing page, Home and canvas. Screen reader and real device checks remain.**
 
 Goal: a classic, sharp, futuristic redesign with rich animation and strong accessibility, keeping the product idea: "Start messy. Keep the thread. Return with clarity."
 

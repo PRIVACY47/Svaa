@@ -64,4 +64,4 @@ Svaa is a workspace for non-linear work. Capture messy ideas, shape them into st
 - A scrolling story with a 3D network of ideas and the thread.
 
 ## Still to come
-- Performance tuning and testing on more devices and with screen readers.
+- Testing on more devices and browsers, and with screen readers.

@@ -69,6 +69,7 @@ for (const motion of ['full', 'off']) {
 
     // The draft survives a visit elsewhere.
     await page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Ideas' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your ideas' })).toBeVisible(); // let the screen load first
     await page.goBack();
     await expect(page.getByLabel('Phase 5 name')).toHaveValue('Follow up');
 

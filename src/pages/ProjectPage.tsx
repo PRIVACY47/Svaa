@@ -170,6 +170,7 @@ function Opened({ project, library }: { project: Project; library: boolean }) {
               <button type="button" className="btn" onClick={() => add('note')}>+ Add card</button>
             </div>
 
+            <h2 className="sr-only">{project.stages[stage].name} phase</h2>
             {view === 'canvas' && <Canvas key={stage} board={board} onAttach={attach} onAdd={add} />}
             {view === 'map' && <MindMap board={board} />}
             {view === 'checklist' && <Checklist board={board} />}
