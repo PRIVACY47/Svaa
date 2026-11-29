@@ -3,18 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7f2">
-  <script src="appearance.js?v=grove-1"></script>
-  <link rel="icon" href="assets/svaa.png"><title>Svaa — a workspace for non-linear work</title>
-  <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="studio.css">
-<link rel="stylesheet" href="assistant.css">
-<link rel="stylesheet" href="workspace.css?v=grove-1">
-<link rel="stylesheet" href="theme.css?v=grove-1"></head>
+  <meta name="theme-color" content="#faf7ff">
+  <meta name="description" content="Svaa is a workspace for non-linear work.">
+  <link rel="icon" href="/svaa.png">
+  <title>Svaa — a workspace for non-linear work</title>
+  <script>
+    // Apply the saved theme and motion level before the first paint.
+    (function () {
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem('svaa.v2')).state || {}; } catch (e) {}
+      var root = document.documentElement;
+      root.dataset.theme = saved.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      root.dataset.motion = saved.motion || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'full');
+    })();
+  </script>
+</head>
 <body>
-  <div id="app"></div>
-  <div id="overlay-root"></div>
-  <div id="toast-root" aria-live="polite"></div>
-  <script src="app.js?v=grove-1" defer></script>
-<script src="assets/icons.js" defer></script><script src="studio.js?v=grove-1" defer></script><script src="onboarding.js?v=grove-1" defer></script><script src="project-assistant.js" defer></script><script src="workspace.js?v=grove-1" defer></script><script src="notebook.js" defer></script></body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
 </html>

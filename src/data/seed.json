@@ -1,0 +1,716 @@
+{
+  "archetypes": {
+    "lightning": {
+      "name": "Lightning Starter",
+      "symbol": "↗",
+      "line": "You start with energy. Svaa helps you return and finish.",
+      "defaults": [
+        "Continue working is placed first",
+        "Quick Ship is the suggested project shape",
+        "Guidance stays short and action oriented"
+      ]
+    },
+    "deep": {
+      "name": "Deep Diver",
+      "symbol": "◌",
+      "line": "You work best with depth. Svaa protects your place in it.",
+      "defaults": [
+        "One project is foregrounded at a time",
+        "A session note is kept for easy re-entry",
+        "Guidance offers context before action"
+      ]
+    },
+    "branching": {
+      "name": "Branching Thinker",
+      "symbol": "⋔",
+      "line": "You see the connections. Svaa helps you choose a path.",
+      "defaults": [
+        "Related work appears together",
+        "New projects begin with an exploration canvas",
+        "Guidance helps narrow an open decision"
+      ]
+    },
+    "visual": {
+      "name": "Visual Mapper",
+      "symbol": "◈",
+      "line": "You understand by seeing. Svaa makes the shape visible.",
+      "defaults": [
+        "Canvas previews lead the project view",
+        "New projects start with a visual map",
+        "Guidance can switch into structured views"
+      ]
+    },
+    "organizer": {
+      "name": "Reluctant Organizer",
+      "symbol": "▣",
+      "line": "You can begin with the messy version. Svaa will help shape it.",
+      "defaults": [
+        "Quick capture is prominent",
+        "Projects start with a gentle two-stage structure",
+        "Reminders begin turned off"
+      ]
+    }
+  },
+  "questions": [
+    [
+      "When you have a new project, what usually happens?",
+      [
+        "I dive in immediately, full of energy and ideas",
+        "I make a plan first, sometimes for longer than I should",
+        "I think about it for a while before I touch anything",
+        "I wait until a deadline makes it easier to begin"
+      ],
+      [
+        "lightning",
+        "organizer",
+        "deep",
+        "organizer"
+      ]
+    ],
+    [
+      "When you are really into something, how long can you go without switching?",
+      [
+        "15 minutes feels long",
+        "About an hour, then I need a change",
+        "Several hours — I lose track of time",
+        "It depends entirely on the topic"
+      ],
+      [
+        "lightning",
+        "branching",
+        "deep",
+        "branching"
+      ]
+    ],
+    [
+      "What helps you understand something complex?",
+      [
+        "Writing it out",
+        "Making a list",
+        "Drawing a diagram or map",
+        "Talking it through"
+      ],
+      [
+        "organizer",
+        "lightning",
+        "visual",
+        "branching"
+      ]
+    ],
+    [
+      "A good idea arrives in the middle of other work. What do you do?",
+      [
+        "Follow it immediately",
+        "Write it down and return",
+        "Hope I will remember it",
+        "Add it to a long list"
+      ],
+      [
+        "branching",
+        "deep",
+        "organizer",
+        "lightning"
+      ]
+    ],
+    [
+      "How many active projects are you holding right now?",
+      [
+        "One",
+        "Two or three",
+        "Four to seven",
+        "I genuinely do not know"
+      ],
+      [
+        "deep",
+        "visual",
+        "lightning",
+        "organizer"
+      ]
+    ],
+    [
+      "Where do your work notes and ideas live?",
+      [
+        "One main app",
+        "Two or three places",
+        "Everywhere",
+        "Mostly in my head"
+      ],
+      [
+        "deep",
+        "visual",
+        "organizer",
+        "lightning"
+      ]
+    ],
+    [
+      "How do you relate to deadlines?",
+      [
+        "I work steadily",
+        "I plan to, then rush at the end",
+        "Pressure helps me start",
+        "They sometimes surprise me"
+      ],
+      [
+        "deep",
+        "organizer",
+        "lightning",
+        "organizer"
+      ]
+    ],
+    [
+      "What feels best when starting a project?",
+      [
+        "A blank page",
+        "A simple template",
+        "A detailed framework",
+        "Someone helping set it up"
+      ],
+      [
+        "visual",
+        "deep",
+        "lightning",
+        "organizer"
+      ]
+    ],
+    [
+      "What most often gets in the way of finishing?",
+      [
+        "A newer idea takes over",
+        "A tangent becomes another project",
+        "I go too deep",
+        "I do not feel ready to start"
+      ],
+      [
+        "lightning",
+        "branching",
+        "deep",
+        "organizer"
+      ]
+    ],
+    [
+      "When something finally clicks, what helped?",
+      [
+        "A new explanation",
+        "Seeing it laid out",
+        "Sitting with it long enough",
+        "Explaining it to someone else"
+      ],
+      [
+        "lightning",
+        "visual",
+        "deep",
+        "branching"
+      ]
+    ]
+  ],
+  "projects": [
+    {
+      "id": "aster",
+      "title": "Aster Studio relaunch",
+      "description": "Bring the new positioning, visual identity, and launch story into one clear place.",
+      "category": "Client work",
+      "color": "#e4eddf",
+      "symbol": "A",
+      "status": "In motion",
+      "updated": "2 hours ago",
+      "summary": "The direction is settled: Aster will lead with thoughtful, practical brand strategy for small creative businesses. The first draft of the site story is underway. The remaining decision is which case study should lead the launch.",
+      "next": "Choose the lead case study and write its one-line outcome.",
+      "stages": [
+        {
+          "name": "Discover",
+          "state": "Done"
+        },
+        {
+          "name": "Shape",
+          "state": "In motion"
+        },
+        {
+          "name": "Design",
+          "state": "Next"
+        },
+        {
+          "name": "Launch",
+          "state": "Later"
+        }
+      ],
+      "steps": [
+        {
+          "name": "Confirm the audience and offer",
+          "stage": "Discover",
+          "done": true
+        },
+        {
+          "name": "Choose the lead case study",
+          "stage": "Shape",
+          "done": false
+        },
+        {
+          "name": "Draft the homepage story",
+          "stage": "Shape",
+          "done": false
+        },
+        {
+          "name": "Review identity concepts with Maya",
+          "stage": "Design",
+          "done": false
+        },
+        {
+          "name": "Prepare launch checklist",
+          "quickWin": true,
+          "stage": "Launch",
+          "done": false
+        }
+      ],
+      "nodes": {
+        "0": [
+          {
+            "id": "a1",
+            "type": "note",
+            "title": "What we heard",
+            "content": "Clients want a partner who makes complex positioning feel clear and grounded.",
+            "x": 70,
+            "y": 86
+          },
+          {
+            "id": "a2",
+            "type": "link",
+            "title": "Interview notes",
+            "content": "5 founder conversations · research folder",
+            "x": 380,
+            "y": 152
+          },
+          {
+            "id": "a3",
+            "type": "idea",
+            "title": "Emerging theme",
+            "content": "“Less noise. More signal.”",
+            "x": 680,
+            "y": 78
+          },
+          {
+            "id": "aster-positioning",
+            "type": "decision",
+            "title": "Audience and offer",
+            "content": "Lead with practical brand strategy for small creative businesses.",
+            "x": 170,
+            "y": 316
+          }
+        ],
+        "1": [
+          {
+            "id": "brief",
+            "type": "note",
+            "title": "The studio brief",
+            "content": "Give independent founders a clearer way to tell their story. Lead with the change Aster makes for a client.",
+            "x": 48,
+            "y": 82
+          },
+          {
+            "id": "identity",
+            "type": "specimen",
+            "title": "Identity study",
+            "content": "Direction 02 · Forest & paper",
+            "x": 366,
+            "y": 38
+          },
+          {
+            "id": "decision",
+            "type": "idea",
+            "title": "Which story leads?",
+            "content": "The Field Supply case study shows the clearest before and after. Ask Maya for the original brief.",
+            "x": 693,
+            "y": 100
+          },
+          {
+            "id": "narrative",
+            "type": "list",
+            "title": "Homepage story",
+            "content": "Introduce the studio\nShow the change\nInvite a conversation",
+            "x": 145,
+            "y": 304
+          },
+          {
+            "id": "reference",
+            "type": "file",
+            "title": "Identity explorations.pdf",
+            "content": "Maya’s three directions for the relaunch.",
+            "x": 540,
+            "y": 331
+          }
+        ],
+        "2": [
+          {
+            "id": "a8",
+            "type": "note",
+            "title": "Visual direction",
+            "content": "Editorial warmth, confident type, thoughtful breathing room.",
+            "x": 90,
+            "y": 90
+          },
+          {
+            "id": "a9",
+            "type": "file",
+            "title": "Moodboard.jpg",
+            "content": "Image reference · 4.2 MB",
+            "x": 420,
+            "y": 175
+          }
+        ],
+        "3": [
+          {
+            "id": "a10",
+            "type": "list",
+            "title": "Launch materials",
+            "content": "Website\nAnnouncement\nCase study\nNewsletter",
+            "x": 110,
+            "y": 100
+          }
+        ]
+      },
+      "files": [
+        [
+          "Identity explorations.pdf",
+          "PDF · 5.8 MB",
+          "Maya · 18 Nov"
+        ],
+        [
+          "Interview synthesis.docx",
+          "Document · 1.4 MB",
+          "You · 15 Nov"
+        ],
+        [
+          "Reference board.jpg",
+          "Image · 3.2 MB",
+          "Maya · 12 Nov"
+        ]
+      ],
+      "activity": [
+        [
+          "Maya added identity explorations",
+          "2 hours ago"
+        ],
+        [
+          "You updated the homepage narrative",
+          "Yesterday"
+        ],
+        [
+          "Svaa summarized interview notes",
+          "19 Nov"
+        ]
+      ],
+      "relationships": {
+        "1": [
+          [
+            "brief",
+            "identity"
+          ],
+          [
+            "identity",
+            "decision"
+          ],
+          [
+            "brief",
+            "narrative"
+          ],
+          [
+            "identity",
+            "reference"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "svaa",
+      "title": "Svaa beta launch",
+      "description": "A calmer launch plan built from user conversations, product proof, and a clear story.",
+      "category": "Product",
+      "color": "#eee6d4",
+      "symbol": "S",
+      "status": "In motion",
+      "updated": "Yesterday",
+      "summary": "The beta launch story focuses on the moment of returning to scattered work. Product proof should show Quick Capture, the stage canvas, and project-aware guidance in one short walkthrough. Founder review is still open.",
+      "next": "Review the 30-second product walkthrough with the team.",
+      "stages": [
+        {
+          "name": "Listen",
+          "state": "Done"
+        },
+        {
+          "name": "Position",
+          "state": "Done"
+        },
+        {
+          "name": "Show",
+          "state": "In motion"
+        },
+        {
+          "name": "Invite",
+          "state": "Next"
+        }
+      ],
+      "steps": [
+        {
+          "name": "Synthesize alpha conversations",
+          "stage": "Listen",
+          "done": true
+        },
+        {
+          "name": "Set the one-line promise",
+          "stage": "Position",
+          "done": true
+        },
+        {
+          "name": "Storyboard the walkthrough",
+          "stage": "Show",
+          "done": false
+        },
+        {
+          "name": "Review the demo with founders",
+          "quickWin": true,
+          "stage": "Show",
+          "done": false
+        },
+        {
+          "name": "Prepare early access invitation",
+          "stage": "Invite",
+          "done": false
+        }
+      ],
+      "nodes": {
+        "0": [
+          {
+            "id": "s1",
+            "type": "note",
+            "title": "What people said",
+            "content": "“The hardest part is returning when the context has gone cold.”",
+            "x": 90,
+            "y": 105
+          },
+          {
+            "id": "s2",
+            "type": "file",
+            "title": "Alpha interview notes.docx",
+            "content": "12 conversations · 20 Nov",
+            "x": 430,
+            "y": 200
+          }
+        ],
+        "1": [
+          {
+            "id": "s3",
+            "type": "idea",
+            "title": "The promise",
+            "content": "Start messy. Keep the thread. Return with clarity.",
+            "x": 95,
+            "y": 95
+          },
+          {
+            "id": "s4",
+            "type": "link",
+            "title": "Positioning notes",
+            "content": "Audience, alternatives, difference",
+            "x": 455,
+            "y": 190
+          }
+        ],
+        "2": [
+          {
+            "id": "s5",
+            "type": "list",
+            "title": "Walkthrough beats",
+            "content": "Capture a thought\nShape a project\nWork on canvas\nAsk what is next",
+            "x": 65,
+            "y": 95
+          },
+          {
+            "id": "s6",
+            "type": "note",
+            "title": "Opening line",
+            "content": "Your best work rarely starts clean.",
+            "x": 370,
+            "y": 78
+          },
+          {
+            "id": "s7",
+            "type": "idea",
+            "title": "One question",
+            "content": "Can the story make re-entry feel tangible in 30 seconds?",
+            "x": 675,
+            "y": 185
+          }
+        ],
+        "3": [
+          {
+            "id": "s8",
+            "type": "list",
+            "title": "Invitation",
+            "content": "Founder note\nDemo clip\nEarly access page",
+            "x": 95,
+            "y": 110
+          }
+        ]
+      },
+      "files": [
+        [
+          "Walkthrough outline.docx",
+          "Document · 850 KB",
+          "You · Yesterday"
+        ],
+        [
+          "Alpha interview notes.docx",
+          "Document · 2.1 MB",
+          "Team · 20 Nov"
+        ]
+      ],
+      "activity": [
+        [
+          "You refined the walkthrough story",
+          "Yesterday"
+        ],
+        [
+          "Shivangi left a note on positioning",
+          "21 Nov"
+        ],
+        [
+          "12 alpha calls were summarized",
+          "20 Nov"
+        ]
+      ]
+    },
+    {
+      "id": "fieldnotes",
+      "title": "Fieldnotes newsletter",
+      "description": "An ongoing editorial space for essays about creative work, attention, and building in public.",
+      "category": "Writing",
+      "color": "#e8e2ee",
+      "symbol": "F",
+      "status": "Exploring",
+      "updated": "3 days ago",
+      "summary": "Three essay threads are developing. The strongest is about why returning to a project is harder than starting it. Notes and references have been captured; the next step is to choose one angle for the first draft.",
+      "next": "Choose one angle for the next essay and write a rough opening.",
+      "stages": [
+        {
+          "name": "Collect",
+          "state": "In motion"
+        },
+        {
+          "name": "Connect",
+          "state": "Next"
+        },
+        {
+          "name": "Draft",
+          "state": "Later"
+        },
+        {
+          "name": "Publish",
+          "state": "Later"
+        }
+      ],
+      "steps": [
+        {
+          "name": "Collect return-to-work examples",
+          "quickWin": true,
+          "stage": "Collect",
+          "done": false
+        },
+        {
+          "name": "Choose the central angle",
+          "stage": "Connect",
+          "done": false
+        },
+        {
+          "name": "Write a rough opening",
+          "stage": "Draft",
+          "done": false
+        }
+      ],
+      "nodes": {
+        "0": [
+          {
+            "id": "f1",
+            "type": "idea",
+            "title": "The return gap",
+            "content": "Starting is exciting. Returning requires rebuilding the story.",
+            "x": 90,
+            "y": 85
+          },
+          {
+            "id": "f2",
+            "type": "note",
+            "title": "Reader question",
+            "content": "What makes an unfinished piece of work feel safe to revisit?",
+            "x": 435,
+            "y": 145
+          },
+          {
+            "id": "f3",
+            "type": "link",
+            "title": "Saved essay",
+            "content": "On the cost of context switching",
+            "x": 690,
+            "y": 305
+          }
+        ],
+        "1": [
+          {
+            "id": "f4",
+            "type": "list",
+            "title": "Possible angles",
+            "content": "The return gap\nThoughts before tasks\nA gentler project system",
+            "x": 120,
+            "y": 105
+          }
+        ],
+        "2": [],
+        "3": []
+      },
+      "files": [
+        [
+          "Reader notes.md",
+          "Text · 12 KB",
+          "You · 19 Nov"
+        ]
+      ],
+      "activity": [
+        [
+          "You saved a reader question",
+          "3 days ago"
+        ],
+        [
+          "You created this project",
+          "10 Nov"
+        ]
+      ]
+    }
+  ],
+  "thoughts": [
+    {
+      "id": "t1",
+      "text": "What if onboarding asked “what helps you return to work?” before asking about goals?",
+      "tag": "Product idea",
+      "date": "Today, 10:42",
+      "moved": false
+    },
+    {
+      "id": "t2",
+      "text": "A short essay about the moment a half-finished project becomes hard to reopen. The context is there, but the emotional doorway is missing.",
+      "tag": "Writing",
+      "date": "Yesterday",
+      "moved": false
+    },
+    {
+      "id": "t3",
+      "text": "Aster case study could lead with the before-and-after positioning statement rather than a gallery of visuals.",
+      "tag": "Client work",
+      "date": "19 Nov",
+      "moved": false
+    },
+    {
+      "id": "t4",
+      "text": "Use the phrase “your work is still here” for re-entry. It feels like reassurance without turning into a reminder.",
+      "tag": "Copy",
+      "date": "18 Nov",
+      "moved": false
+    }
+  ]
+}
