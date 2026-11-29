@@ -52,3 +52,18 @@
 :root[data-motion='full'] .float-card:nth-child(3) { animation-delay: -4s; }
 @keyframes float { to { translate: 0 -10px; } }
 .still-network { position: absolute; inset: 0 0 auto 0; z-index: -1; width: 100%; height: 100svh; opacity: .45; }
+
+/* ---------- Header theme switch ---------- */
+.theme-switch { display: inline-flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
+.theme-switch button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-width: 2.25rem; min-height: 2.25rem; padding: 0 .6rem; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: 600 .85rem var(--font-sans); }
+.theme-switch button[aria-pressed='true'] { background: linear-gradient(110deg, var(--a1), var(--a3)); color: var(--on-aurora); }
+.landing-bar { flex-wrap: wrap; }
+/* Icons only where space is short; the names stay for screen readers. */
+@media (max-width: 900px) {
+  .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  .topbar { gap: .25rem; padding-inline: .5rem; }
+  .theme-switch button { min-width: 2rem; padding: 0; }
+}
+@media (forced-colors: active) { .theme-switch button[aria-pressed='true'] { border: 2px solid Highlight; } }

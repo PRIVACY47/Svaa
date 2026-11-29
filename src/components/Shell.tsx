@@ -6,6 +6,7 @@ import { useAppearance } from '../lib/appearance';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
 import { MotionToggle } from './MotionToggle';
+import { ThemeSwitch } from './ThemeSwitch';
 import { LogoMark } from './Thread';
 
 const links = [
@@ -103,8 +104,7 @@ function Capture({ onClose }: { onClose: () => void }) {
 }
 
 export function Shell() {
-  const { motion: level, theme } = useAppearance();
-  const setTheme = useStore((s) => s.setTheme);
+  const { motion: level } = useAppearance();
   const location = useLocation();
   const navigate = useNavigate();
   const outlet = useOutlet();
@@ -159,8 +159,7 @@ export function Shell() {
               <Icon name="search" /><span className="label-small">Search</span><kbd className="hide-small text-xs text-muted" aria-hidden="true">Ctrl K</kbd>
             </button>
             <MotionToggle />
-            <button className="btn btn-icon" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
+            <ThemeSwitch />
             <button className="btn btn-primary" onClick={() => setOverlay('capture')} aria-keyshortcuts="Control+J Meta+J">
               <Icon name="plus" /><span className="label-small">Capture</span>
             </button>

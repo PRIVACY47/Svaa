@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { MotionToggle } from '../components/MotionToggle';
+import { ThemeSwitch } from '../components/ThemeSwitch';
 import { LogoMark, Thread } from '../components/Thread';
 import { useMotionLevel } from '../lib/appearance';
 import { usePointerEffects } from '../lib/pointerFx';
@@ -97,6 +98,7 @@ export function Landing() {
       <header className="landing-bar">
         <span className="brand mr-auto"><LogoMark /> Svaa</span>
         <MotionToggle />
+        <ThemeSwitch />
         <Link to={onboarded ? '/home' : '/setup'} className="btn" onClick={() => useStore.getState().finishOnboarding()}>
           {onboarded ? 'Open workspace' : 'Get started'}
         </Link>

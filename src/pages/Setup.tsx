@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { MotionToggle } from '../components/MotionToggle';
 import { Preview } from '../components/Preview';
+import { ThemeSwitch } from '../components/ThemeSwitch';
 import { LogoMark, Thread } from '../components/Thread';
 import { useMotionLevel } from '../lib/appearance';
 import { rankedStyle } from '../lib/scoring';
@@ -63,9 +64,9 @@ export function Setup() {
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-6xl px-4 pb-16 md:px-10">
-      <header className="flex items-center justify-between gap-3 py-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 py-5">
         <span className="brand"><LogoMark /> Svaa</span>
-        <span className="ml-auto"><MotionToggle /></span>
+        <span className="ml-auto flex items-center gap-2"><MotionToggle /><ThemeSwitch /></span>
         <Link to="/home" className="btn" onClick={() => { setQuiz({ result: null }); finishOnboarding(); }}>Skip to workspace →</Link>
       </header>
 
