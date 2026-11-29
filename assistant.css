@@ -1,0 +1,45 @@
+.assistant-drawer { width: min(490px, 100vw); }
+.assistant-drawer .modal-head { align-items: flex-start; padding: 24px 24px 18px; }
+.assistant-drawer .modal-head h2 { margin: 6px 0 0; font: 400 clamp(24px, 3vw, 32px)/1.13 var(--serif); overflow-wrap: anywhere; }
+.assistant-controls, .assistant-scope { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 13px 22px; border-bottom: 1px solid var(--line); }
+.assistant-controls { justify-content: space-between; }
+.assistant-controls .link-button { font-size: 11px; }
+.assistant-content { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.notebook-chat { padding: 22px; min-height: 80px; overflow: auto; flex: 1; }
+.notebook-chat > h3 { margin: 0; font: 400 25px/1.2 var(--serif); }
+.notebook-chat > p { margin-top: 7px; font-size: 13px; }
+.context-message { width: fit-content; max-width: 94%; padding: 13px 15px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 3px 15px 15px; background: var(--paper); overflow-wrap: anywhere; }
+.context-message.user { margin-left: auto; background: #e5ede3; color: #244936; border-color: #cddbc9; border-radius: 15px 3px 15px 15px; }
+.context-message small { font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+.context-message p, .catchup-sections p { white-space: pre-line; margin: 4px 0 0; font-size: 14px; line-height: 1.55; }
+.context-prompts, .evidence-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.context-prompts { padding: 12px 22px; border-top: 1px solid var(--line); }
+.context-prompts button, .evidence-link { background: var(--surface); color: var(--pine); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font: 550 12px/1.35 var(--sans); text-align: left; overflow-wrap: anywhere; }
+.context-prompts button:hover, .evidence-link:hover { border-color: #789681; background: var(--paper); }
+.evidence-link { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; }
+.evidence-link svg { flex: none; }
+.evidence-links:not(:empty) { margin-top: 10px; }
+.context-compose { padding: 0 22px max(16px, env(safe-area-inset-bottom)); }
+.context-compose label { display: block; margin: 0 0 6px; }
+.context-compose > div { display: flex; gap: 6px; }
+.context-compose input { flex: 1; min-width: 0; }
+.context-compose .button { flex: none; }
+.catchup-sections { overflow: auto; padding: 6px 22px 22px; overflow-wrap: anywhere; }
+.catchup-sections section { border-bottom: 1px solid var(--line); padding: 15px 0; }
+.catchup-sections h3 { margin: 0; font: 400 22px/1.25 var(--serif); }
+.catchup-sections > button { margin-top: 18px; }
+.assistant-station { padding: 0; overflow: hidden; max-width: 900px; }
+.assistant-station .notebook-chat { height: clamp(200px, 38vh, 500px); flex: none; }
+.assistant-scope { background: var(--paper); }
+.assistant-scope label { font-weight: 650; }
+.assistant-scope select { min-width: 0; max-width: 100%; }
+.work-heading .head-actions { flex-wrap: wrap; }
+.paper-card.type-decision { background: #e4efdf; border-color: #b3c9ae; }
+.source-highlight { outline: 3px solid #4f825b; outline-offset: -3px; }
+body.dark .context-message.user { background: #354c3e; color: #f2f8ef; border-color: #5d7464; }
+@media (max-width: 600px) {
+  .assistant-drawer .modal-head, .notebook-chat, .context-prompts, .context-compose, .assistant-controls, .catchup-sections { padding-inline: 16px; }
+  .assistant-drawer .modal-head { padding-top: 15px; }
+  .work-heading { align-items: flex-start; flex-direction: column; }
+  .context-compose input { font-size: 16px; }
+}
