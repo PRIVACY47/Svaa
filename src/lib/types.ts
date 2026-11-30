@@ -41,6 +41,16 @@ export interface Thought {
   project?: string;
   card?: string;
 }
+export type Speaker = 'me' | 'others';
+export interface Line { id: string; speaker: Speaker; /** seconds from the start */ at: number; text: string }
+export interface Meeting {
+  id: string;
+  title: string;
+  date: string;
+  language: string;
+  lines: Line[];
+  notes: string;
+}
 export interface SourceRef {
   project: string;
   tab: 'canvas' | 'library' | 'steps';

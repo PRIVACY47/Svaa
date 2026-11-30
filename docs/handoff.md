@@ -9,7 +9,7 @@ Svaa is a workspace for non-linear work. Capture messy ideas, shape them into st
 - **Fonts:** Fraunces for headings, Atkinson Hyperlegible Next for text.
 - **Shapes:** crisp thin borders, small corner radius, gradient edges on key cards and gradient buttons.
 - **Signature element:** "the thread", a flowing line that connects a project's stages.
-- **Layout:** left sidebar (Home, Projects, Ideas, People, Modes, Preferences) and a top bar with search, theme switch and capture. On phones the sidebar becomes a menu.
+- **Layout:** left sidebar (Home, Projects, Ideas, Notetaker, People, Modes, Preferences) and a top bar with search, theme switch and capture. On phones the sidebar becomes a menu.
 
 ## Animations
 - Questions slide forward and back, and the dashboard preview changes with each answer.
@@ -40,9 +40,17 @@ Svaa is a workspace for non-linear work. Capture messy ideas, shape them into st
 - Filter by Inbox, Linked or All.
 - Add an idea to a project phase, or start a project from it.
 
+**Notetaker**
+- Writes down speech from your microphone, computer audio (the other people in a call), or both, labelled "You" and "Others".
+- Choose the spoken language; speech is turned into text on your device, and audio is not saved or uploaded.
+- The speech model downloads once (about 80 MB, or 250 MB for better accuracy).
+- Notes are saved in the browser: add your own points, download as text, send to Ideas or a project canvas.
+- Computer audio needs Chrome or Edge on a computer.
+
 **New project**
-- Add a name, notes, links, files and saved ideas.
-- Generate a plan (simulated AI), then edit, reorder or remove phases, with undo.
+- Only a name is needed. Add notes, links, files and saved ideas if you like.
+- Open a blank canvas, add your own phases, or ask for a suggested plan (simulated AI).
+- Edit, reorder or remove phases, with undo.
 
 **Everywhere**
 - Search (Ctrl+K), quick capture (Ctrl+J), saved work and "Reset demo".
@@ -52,9 +60,13 @@ Svaa is a workspace for non-linear work. Capture messy ideas, shape them into st
 
 **Project workspace**
 - Four views of the same work: Canvas, Mind map, Checklist and Document.
-- Floating cards with glowing connections; add, edit, connect, sketch, zoom and attach files.
+- A free canvas: double-click to add a card, and click its text to change it.
+- Connect by dragging from card to card; the Connect tool stays on so you can chain several.
+- Right-click (or press and hold) for more actions.
+- Icon tools on the right, including a pen for sketching; zoom and file attachments.
+- The canvas is solid and still: background animation stays outside it.
 - Phase strip with progress; rename and add phases.
-- Ask AI and teammate catch-up (simulated), with links to the source card or step.
+- Ask AI and teammate catch-up (simulated, only when you ask), with links to the source card or step.
 - Sharing (simulated) and a file library.
 
 **Projects and People**

@@ -39,3 +39,22 @@ test('headers with the switch fit 320px', async ({ page }) => {
     }
   }
 });
+
+test('the logo goes to the landing page from the workspace, setup and the phone menu', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const landing = page.getByRole('heading', { level: 1, name: /Start messy/ });
+  const logo = () => page.getByRole('link', { name: 'Svaa, landing page' });
+  for (const path of ['/#/home', '/#/setup']) {
+    await page.goto(path);
+    await page.reload();
+    await logo().click();
+    await expect(landing).toBeVisible();
+  }
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/#/projects');
+  await page.reload();
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await logo().click();
+  await expect(landing).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});

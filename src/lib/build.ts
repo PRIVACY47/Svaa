@@ -17,11 +17,15 @@ export const emptyDraft = (): ProjectDraft =>
 export const draftFromIdea = (idea: Thought): ProjectDraft =>
   ({ ...emptyDraft(), name: idea.text.split(/[.!?\n]/)[0].split(/\s+/).slice(0, 7).join(' '), ideas: [idea.id] });
 
+/** Rows someone has actually written in. */
+const filled = (plan: PlanRow[]) => plan.filter((s) => s.phase.trim() || s.task.trim());
+
+/** Only a name is required. Phases are optional, as is each phase's next step. */
 export function planError(d: ProjectDraft): { message: string; field: 'name' | 'plan' } | null {
   if (!d.name.trim()) return { message: 'Give your project a name', field: 'name' };
-  const phases = d.plan.map((s) => s.phase.trim().toLowerCase());
-  if (!d.plan.length || d.plan.some((s) => !s.phase.trim() || !s.task.trim()) || new Set(phases).size !== phases.length) {
-    return { message: 'Give each phase a distinct name and a next step', field: 'plan' };
+  const phases = filled(d.plan).map((s) => s.phase.trim().toLowerCase());
+  if (phases.some((p) => !p) || new Set(phases).size !== phases.length) {
+    return { message: 'Give each phase a distinct name', field: 'plan' };
   }
   return null;
 }
@@ -43,7 +47,9 @@ export function linkIdea(thought: Thought, projectId: string, cards: Card[], uid
 
 export function buildProject(d: ProjectDraft, thoughts: Thought[], takenIds: string[], uid: Uid): { project: Project; thoughts: Thought[] } {
   const name = d.name.trim();
-  const plan = d.plan.map((s) => ({ phase: s.phase.trim(), task: s.task.trim() }));
+  const written = filled(d.plan).map((s) => ({ phase: s.phase.trim(), task: s.task.trim() }));
+  // With no phases, the project starts as one open canvas.
+  const plan = written.length ? written : [{ phase: 'Ideas', task: '' }];
   let id = slug(d.name);
   while (takenIds.includes(id)) id = slug(d.name) + '-' + uid();
   const description = d.context.trim() || thoughts.find((t) => d.ideas.includes(t.id))?.text || name;
@@ -62,14 +68,14 @@ export function buildProject(d: ProjectDraft, thoughts: Thought[], takenIds: str
     nodes: {},
     activity: [['You created this project', 'Just now']],
     stages: plan.map((s, i) => ({ name: s.phase, state: i === 0 ? 'In motion' : 'Later' })),
-    steps: plan.map((s) => ({ stage: s.phase, name: s.task, done: false })),
+    steps: plan.filter((s) => s.task).map((s) => ({ stage: s.phase, name: s.task, done: false })),
     summary: description,
-    next: plan[0].task,
+    next: plan.find((s) => s.task)?.task ?? '',
   };
 
   project.stages.forEach((_, i) => {
     project.nodes[i] = [];
-    placeCard(project.nodes[i], 'plan', 'Next steps', '', uid);
+    if (plan[i].task) placeCard(project.nodes[i], 'plan', 'Next steps', '', uid);
   });
   const first = project.nodes[0];
   if (d.context.trim()) placeCard(first, 'note', 'Starting context', d.context.trim(), uid);

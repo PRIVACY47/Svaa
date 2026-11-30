@@ -175,6 +175,15 @@ Applied on top of the existing app, not as a rebuild.
 - [x] Magnetic buttons, 3D card tilt, selective glass
 - [x] Cinematic landing page with a lazy-loaded Three.js scene and a still fallback
 - [x] A visible pause-motion control
-- [x] Spatial project workspace: floating cards, glowing connections, contextual AI panel
+- [x] Spatial project workspace: glowing connections, contextual AI panel
+
+## Free canvas (from user feedback)
+
+- [x] Double-click to add and type; click card text to edit in place, no popup
+- [x] Connect stays on until Esc; drop anywhere on a card to connect
+- [x] Optional right-click, long-press and Shift+F10 menu
+- [x] Icon tool rail on the right, with names on hover and focus
+- [x] Solid canvas with nothing moving inside it (replaces the floating cards and travelling edge light)
+- [x] AI optional: projects can start blank or with your own phases
 
 Plain Three.js is used instead of React Three Fiber, to keep one dependency fewer.

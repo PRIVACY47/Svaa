@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router';
 import { useStore } from '../lib/store';
+import { useRecorder } from '../notes/recording';
 import { useAppearance } from '../lib/appearance';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
@@ -13,6 +14,7 @@ const links = [
   { to: '/home', label: 'Home', icon: 'house' },
   { to: '/projects', label: 'Projects', icon: 'folder' },
   { to: '/thoughts', label: 'Ideas', icon: 'inbox' },
+  { to: '/notes', label: 'Notetaker', icon: 'mic' },
   { to: '/people', label: 'People', icon: 'users' },
   { to: '/style', label: 'Modes', icon: 'compass' },
   { to: '/settings', label: 'Preferences', icon: 'sliders' },
@@ -25,7 +27,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const indicator = useId();
   return (
     <>
-      <Link to="/home" className="brand" onClick={onNavigate}><LogoMark /> Svaa</Link>
+      <Link to="/" className="brand" aria-label="Svaa, landing page" onClick={onNavigate}><LogoMark /> Svaa</Link>
       <nav className="nav" aria-label="Workspace">
         {links.map((link) => (
           <NavLink key={link.to} to={link.to} onClick={onNavigate}>
@@ -114,6 +116,7 @@ export function Shell() {
   const close = () => setOverlay(null);
   const projectId = location.pathname.match(/^\/project\/([^/]+)/)?.[1];
   const projectTitle = useStore((s) => s.projects.find((p) => p.id === projectId)?.title);
+  const recording = useRecorder((s) => s.status === 'recording');
 
   useEffect(() => {
     document.title = `${titleFor(location.pathname)} · Svaa`;
@@ -155,6 +158,12 @@ export function Shell() {
                 <li aria-current="page">{projectTitle ?? titleFor(location.pathname)}</li>
               </ol>
             </nav>
+            {/* Recording carries on across screens, so it must stay visible everywhere. */}
+            {recording && (
+              <Link className="btn" to="/notes" aria-label="Recording. Open the Notetaker">
+                <span className="rec-dot" aria-hidden="true" /><span className="label-small">Recording</span>
+              </Link>
+            )}
             <button className="btn" onClick={() => setOverlay('search')} aria-keyshortcuts="Control+K Meta+K">
               <Icon name="search" /><span className="label-small">Search</span><kbd className="hide-small text-xs text-muted" aria-hidden="true">Ctrl K</kbd>
             </button>

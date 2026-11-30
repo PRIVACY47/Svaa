@@ -45,7 +45,7 @@ export function CardBody({ card }: { card: Card }) {
         </div>
       )}
       {card.preview && <img src={card.preview} alt={card.title} className="mb-2 max-h-32 rounded" draggable={false} />}
-      <p className="m-0 text-sm break-words whitespace-pre-line text-muted">{card.content}</p>
+      <p data-edit="content" className="m-0 text-sm break-words whitespace-pre-line text-muted">{card.content}</p>
     </>
   );
 }

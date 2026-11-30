@@ -32,6 +32,7 @@ const router = createHashRouter([
           { path: '/settings', lazy: () => import('./pages/Preferences').then((m) => ({ Component: m.Preferences })) },
           { path: '/new', lazy: () => import('./pages/NewProject').then((m) => ({ Component: m.NewProject })) },
           { path: '/thoughts', lazy: () => import('./pages/Ideas').then((m) => ({ Component: m.Ideas })) },
+          { path: '/notes', lazy: () => import('./pages/Notetaker').then((m) => ({ Component: m.Notetaker })) },
           { path: '/projects', lazy: () => import('./pages/Projects').then((m) => ({ Component: m.Projects })) },
           { path: '/people', lazy: () => import('./pages/People').then((m) => ({ Component: m.People })) },
           { path: '/project/:id/:tab?', lazy: project },

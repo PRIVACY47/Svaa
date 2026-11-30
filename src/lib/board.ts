@@ -42,6 +42,23 @@ export function setConnections(board: Board, id: string, others: string[]): Boar
 export const removeCard = (board: Board, id: string): Board =>
   ({ ...board, cards: board.cards.filter((c) => c.id !== id), edges: board.edges.filter((e) => !e.includes(id)) });
 
+/**
+ * Saves what was typed straight onto a card. A brand-new card left empty is
+ * dropped, so a stray double-click leaves nothing behind.
+ */
+export function finishCard(board: Board, id: string, title: string, content: string, fresh: boolean): Board {
+  const name = title.trim();
+  const text = content.trim();
+  if (fresh && !name && !text) return removeCard(board, id);
+  return { ...board, cards: board.cards.map((c) => (c.id === id ? { ...c, title: name || c.title || 'Untitled', content: text } : c)) };
+}
+
+/** Shifts a spot down and right until no card already sits there. */
+export function freeSpot(cards: { x: number; y: number }[], x: number, y: number) {
+  while (cards.some((c) => Math.abs(c.x - x) < 30 && Math.abs(c.y - y) < 30)) { x += 36; y += 36; }
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
 export function nextSpot(count: number) {
   return { x: 65 + (count % 3) * 300, y: 65 + Math.floor(count / 3) * 240 };
 }

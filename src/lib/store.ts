@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { buildProject, emptyDraft, linkIdea, type ProjectDraft } from './build';
 import { seedProjects, seedThoughts } from './seed';
-import type { Project, Thought, WorkStyle } from './types';
+import type { Line, Meeting, Project, Thought, WorkStyle } from './types';
 
 export type Theme = 'light' | 'dark';
 export type Motion = 'full' | 'calm' | 'off';
@@ -25,6 +25,14 @@ interface State {
   /** The unfinished new project. Kept while moving around, not across reloads. */
   draft: ProjectDraft;
   canvasGrid: boolean;
+  /** Notetaker transcripts, newest first. */
+  meetings: Meeting[];
+  addMeeting: (language: string) => string;
+  addLine: (meetingId: string, line: Line) => void;
+  updateMeeting: (id: string, change: Partial<Pick<Meeting, 'title' | 'notes'>>) => void;
+  removeMeeting: (id: string) => void;
+  removeEmptyMeeting: (id: string) => void;
+  restoreMeeting: (meeting: Meeting) => void;
   toast: { id: number; text: string; undo?: () => void } | null;
   setCanvasGrid: (on: boolean) => void;
   updateProject: (id: string, change: (project: Project) => Project) => void;
@@ -57,7 +65,21 @@ export const useStore = create<State>()(
       quiz: emptyQuiz(),
       draft: emptyDraft(),
       canvasGrid: true,
+      meetings: [],
       toast: null,
+      addMeeting: (language) => {
+        const id = crypto.randomUUID();
+        const now = new Date();
+        const date = now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+        set((s) => ({ meetings: [{ id, title: `Notes, ${date}`, date, language, lines: [], notes: '' }, ...s.meetings] }));
+        return id;
+      },
+      addLine: (meetingId, line) =>
+        set((s) => ({ meetings: s.meetings.map((m) => (m.id === meetingId ? { ...m, lines: [...m.lines, line] } : m)) })),
+      updateMeeting: (id, change) => set((s) => ({ meetings: s.meetings.map((m) => (m.id === id ? { ...m, ...change } : m)) })),
+      removeMeeting: (id) => set((s) => ({ meetings: s.meetings.filter((m) => m.id !== id) })),
+      removeEmptyMeeting: (id) => set((s) => ({ meetings: s.meetings.filter((m) => m.id !== id || m.lines.length > 0 || m.notes.trim() !== '') })),
+      restoreMeeting: (meeting) => set((s) => ({ meetings: [meeting, ...s.meetings.filter((m) => m.id !== meeting.id)] })),
       setCanvasGrid: (canvasGrid) => set({ canvasGrid }),
       updateProject: (id, change) => set((s) => ({ projects: s.projects.map((p) => (p.id === id ? change(p) : p)) })),
       setDraft: (draft) => set((s) => ({ draft: { ...s.draft, ...draft } })),
@@ -103,12 +125,12 @@ export const useStore = create<State>()(
       notify: (text, undo) => set({ toast: { id: Date.now(), text, undo } }),
       clearToast: () => set({ toast: null }),
       // Appearance choices are kept; only the sample work is restored.
-      resetDemo: () => set({ projects: seedProjects(), thoughts: seedThoughts(), mode: 'lightning', lastProject: 'aster', quiz: emptyQuiz(), draft: emptyDraft() }),
+      resetDemo: () => set({ projects: seedProjects(), thoughts: seedThoughts(), mode: 'lightning', lastProject: 'aster', quiz: emptyQuiz(), draft: emptyDraft(), meetings: [] }),
     }),
     {
       name: STORAGE_KEY,
-      partialize: ({ projects, thoughts, mode, theme, motion, onboarded, lastProject, canvasGrid }) =>
-        ({ projects, thoughts, mode, theme, motion, onboarded, lastProject, canvasGrid }),
+      partialize: ({ projects, thoughts, mode, theme, motion, onboarded, lastProject, canvasGrid, meetings }) =>
+        ({ projects, thoughts, mode, theme, motion, onboarded, lastProject, canvasGrid, meetings }),
     },
   ),
 );

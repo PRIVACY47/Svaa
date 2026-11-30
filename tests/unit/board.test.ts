@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connect, getBoard, removeCard, renameStages, setBoard, setConnections, stageNamesError, toggleStep } from '../../src/lib/board';
+import { connect, getBoard, removeCard, renameStages, setBoard, setConnections, stageNamesError, toggleStep, finishCard, freeSpot } from '../../src/lib/board';
 import { seedProjects } from '../../src/lib/seed';
 
 const aster = () => seedProjects()[0];
@@ -38,5 +38,24 @@ describe('canvas board', () => {
     expect(stageNamesError(['A', 'a '])).not.toBeNull();
     expect(stageNamesError(['A', ''])).not.toBeNull();
     expect(stageNamesError(['A', 'B'])).toBeNull();
+  });
+});
+
+describe('typing on the canvas', () => {
+  const start = { cards: [{ id: 'a', type: 'note', title: 'Kept', content: '', x: 0, y: 0 }, { id: 'b', type: 'note', title: '', content: '', x: 0, y: 0 }], edges: [['a', 'b']], ink: [] };
+
+  it('drops a new card left empty, and its connections', () => {
+    const next = finishCard(start, 'b', '  ', '', true);
+    expect(next.cards.map((c) => c.id)).toEqual(['a']);
+    expect(next.edges).toEqual([]);
+  });
+
+  it('never deletes an existing card, and keeps its title if cleared', () => {
+    expect(finishCard(start, 'a', '', '', false).cards[0].title).toBe('Kept');
+    expect(finishCard(start, 'b', '', 'Only text', true).cards[1]).toMatchObject({ title: 'Untitled', content: 'Only text' });
+  });
+
+  it('does not stack new cards on top of each other', () => {
+    expect(freeSpot([{ x: 0, y: 0 }], 0, 0)).toEqual({ x: 36, y: 36 });
   });
 });

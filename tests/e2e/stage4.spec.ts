@@ -29,11 +29,15 @@ test('adds, edits, connects, deletes and restores cards', async ({ page }) => {
   await page.goto(CANVAS);
   await expect(card(page, 'The studio brief')).toBeVisible();
   await tool(page, 'Add note').click();
+  await expect(page.getByLabel('Card title')).toBeFocused();
+  await page.keyboard.type('Fresh note');
+  await page.keyboard.press('Escape');
+  // The full form is still there for the less common settings.
+  await page.getByRole('button', { name: 'Edit Fresh note' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Title').fill('Fresh note');
   await dialog.getByLabel(/^Content/).fill('Some detail');
   await dialog.getByLabel('The studio brief').check();
-  await dialog.getByRole('button', { name: 'Add card' }).click();
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(card(page, 'Fresh note')).toBeVisible();
   let p = await aster(page);
   const id = p.nodes[1].find((c: { title: string }) => c.title === 'Fresh note').id;
@@ -65,6 +69,9 @@ test('moves cards by keyboard and by dragging', async ({ page }) => {
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await aster(page)).nodes[1].find((c: { id: string }) => c.id === 'brief').x).toBeGreaterThan(48);
   const before = (await aster(page)).nodes[1].find((c: { id: string }) => c.id === 'identity');
+  // Fit first: dragging a card that touches the edge also pans the canvas, which hides the movement.
+  await page.getByRole('toolbar', { name: 'Zoom' }).getByRole('button', { name: /^Fit to screen/ }).click();
+  await page.waitForTimeout(300);
   const box = (await card(page, 'Identity study').locator('h3').boundingBox())!;
   await page.mouse.move(box.x + 5, box.y + 5);
   await page.mouse.down();
@@ -77,7 +84,7 @@ test('sketches, undoes, zooms and attaches files', async ({ page }) => {
   await seed(page);
   await page.goto(CANVAS);
   await expect(card(page, 'The studio brief')).toBeVisible();
-  await tool(page, 'Sketch').click();
+  await tool(page, 'Pen').click();
   const sheet = page.getByRole('application', { name: 'Sketch area' });
   await sheet.evaluate((e) => e.scrollIntoView({ block: 'center' })); // clear of the sticky top bar
   const area = (await sheet.boundingBox())!;
@@ -93,7 +100,7 @@ test('sketches, undoes, zooms and attaches files', async ({ page }) => {
 
   const zoom = () => page.locator('.react-flow__viewport').getAttribute('style');
   const start = await zoom();
-  await tool(page, 'Zoom out').click();
+  await page.getByRole('toolbar', { name: 'Zoom' }).getByRole('button', { name: 'Zoom out' }).click();
   await expect.poll(zoom).not.toBe(start);
 
   await page.getByTestId('canvas-files').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
@@ -106,8 +113,6 @@ test('completion carries across all four views; phases can be edited', async ({ 
   await page.goto(CANVAS);
   const step = () => page.getByRole('checkbox', { name: 'Choose the lead case study' }).first();
   await expect(page.locator('.paper').first()).toBeVisible();
-  // As a person would: the cards stop drifting once the pointer is on the canvas.
-  await page.locator('.board').hover();
   await step().check();
   for (const view of ['Mind map', 'Checklist', 'Document', 'Canvas']) {
     await page.getByRole('button', { name: view, exact: true }).click();
@@ -223,7 +228,7 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('button', { name: view, exact: true }).click();
       await scan(page, view);
     }
-    for (const [name, label] of [['Share', 'share'], ['+ Add card', 'card form'], ['Edit phases', 'phases']]) {
+    for (const [name, label] of [['Share', 'share'], ['Edit The studio brief', 'card form'], ['Edit phases', 'phases']]) {
       await page.getByRole('button', { name }).click();
       await scan(page, label);
       await page.keyboard.press('Escape');

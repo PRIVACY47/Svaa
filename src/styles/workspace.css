@@ -24,7 +24,10 @@
   .phase-meter span { display: block; height: 100%; background: linear-gradient(90deg, var(--a1), var(--a3)); transition: width var(--slow) var(--ease); }
 
   /* ---------- Canvas ---------- */
-  .board { position: relative; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface) 55%, transparent); box-shadow: var(--shadow); }
+  /* Solid, so the moving background never shows through the work. */
+  .board { position: relative; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); }
+  .board-stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .board-surface { position: relative; min-width: 0; }
   /* React Flow fills its parent, so the frame must have a real height. */
   .flow-frame { height: min(75vh, 44rem); min-height: 28rem; }
   /* 1.75rem stays 24px or more at the smallest opening zoom. */
@@ -37,23 +40,34 @@
   .type-idea, .type-decision { --paper: var(--accent-soft); }
   .type-plan, .type-list { --paper: var(--surface-2); }
   .linking { outline: 3px dashed var(--accent); outline-offset: 4px; }
-  :root[data-motion='full'] .paper { animation: hover-float 7s ease-in-out infinite alternate; }
-  :root[data-motion='full'] .react-flow__node:nth-child(even) .paper { animation-delay: -3.5s; }
-  /* Nothing moves while someone is working on the canvas. */
-  :root[data-motion='full'] .board:is(:hover, :focus-within) .paper { animation-play-state: paused; }
 
-  .edge-light { display: none; stroke: var(--a4); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 4 96; pointer-events: none; }
-  :root[data-motion='full'] .edge-light { display: inline; animation: travel 3.6s linear infinite; }
   .ink { position: absolute; overflow: visible; width: 1px; height: 1px; pointer-events: none; }
   .ink polyline { fill: none; stroke: var(--a3); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   .sketch-layer { position: absolute; inset: 0 0 auto 0; z-index: 4; height: min(75vh, 44rem); min-height: 28rem; cursor: crosshair; touch-action: none; }
   .board-empty { position: absolute; inset: 40% 1rem auto; text-align: center; color: var(--muted); pointer-events: none; }
-  .dock { position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem; margin: .5rem; padding: .35rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  .tool { min-width: 2.5rem; min-height: 2.5rem; padding: 0 .7rem; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: 600 .85rem var(--font-sans); text-transform: capitalize; }
+  .rail { z-index: 5; display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 3.5rem; padding: .5rem 0; border-left: 1px solid var(--line); }
+  .board-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .5rem .75rem; border-top: 1px solid var(--line); }
+  .zoom { display: flex; gap: .25rem; margin-left: auto; }
+  .tool { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; padding: 0 .4rem; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: 600 .85rem var(--font-sans); }
   .tool:hover { background: var(--surface-2); }
   .tool[aria-pressed='true'] { background: linear-gradient(110deg, var(--a1), var(--a3)); color: var(--on-aurora); }
   .tool:disabled { opacity: .45; cursor: not-allowed; }
-  .dock-split { width: 1px; height: 1.5rem; background: var(--line); }
+  .rail-split { width: 1.75rem; height: 1px; margin: .25rem 0; background: var(--line); }
+  .tool-tip { z-index: 60; padding: .3rem .6rem; border-radius: 4px; background: var(--text); color: var(--bg); font: 600 .8rem var(--font-sans); box-shadow: var(--shadow); }
+  .menu { z-index: 60; min-width: 12.5rem; max-height: var(--radix-context-menu-content-available-height); overflow-y: auto; padding: .35rem; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lift); }
+  .menu-item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2rem; padding: 0 .65rem; border-radius: 4px; font-size: .92rem; cursor: pointer; outline: none; }
+  .menu-item[data-highlighted] { background: var(--accent-soft); outline: 2px solid var(--ring); outline-offset: -2px; }
+  .menu-label { padding: .25rem .65rem; color: var(--muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .menu-line { height: 1px; margin: .35rem 0; background: var(--line); }
+  [data-edit] { cursor: text; }
+  .card-editor { display: grid; gap: .35rem; margin-top: .35rem; cursor: auto; }
+  .card-input { width: 100%; padding: .35rem .45rem; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; resize: vertical; }
+  .card-input-title { font: 600 1.05rem var(--font-serif); }
+  @media (max-width: 760px) {
+    .board-stage { grid-template-columns: minmax(0, 1fr); }
+    .rail { flex-direction: row; flex-wrap: wrap; justify-content: center; width: auto; padding: .35rem; border-left: 0; border-top: 1px solid var(--line); }
+    .rail-split { display: none; }
+  }
 
   .task { display: flex; gap: .6rem; align-items: flex-start; min-height: 1.75rem; font-size: .92rem; cursor: pointer; }
   .task input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--accent); }
@@ -88,18 +102,26 @@
 }
 
 @keyframes slide-in { from { transform: translateX(100%); } }
-@keyframes hover-float { to { translate: 0 -5px; } }
 ::view-transition-group(*) { animation-duration: .5s; }
 
 /* Outside the layer, so these win over the canvas library's own stylesheet. */
 .react-flow { --xy-background-pattern-color: var(--line-strong); --xy-background-color: transparent; --xy-edge-stroke: var(--a2); --xy-edge-stroke-width: 2; }
 .react-flow.react-flow { background: transparent; }
+/* A larger target than the dot itself. */
+.react-flow .react-flow__handle::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+.react-flow .react-flow__node:hover .react-flow__handle { scale: 1.35; }
 .react-flow__attribution { background: var(--surface); }
 .react-flow__attribution a { color: var(--muted); }
 .react-flow__node-card { width: 15rem; }
 .react-flow .task input { width: 1.75rem; height: 1.75rem; }
 .react-flow__node:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; border-radius: 8px; }
 .react-flow__node.selected .paper { box-shadow: 0 0 0 2px var(--a2), 0 0 34px -6px var(--a2); }
-.react-flow .react-flow__handle { width: 12px; height: 12px; min-width: 0; min-height: 0; border-radius: 50%; background: var(--a2); border: 2px solid var(--surface); box-shadow: 0 0 8px var(--a2); }
-.tool-connect .react-flow__node { cursor: crosshair; }
+.react-flow .react-flow__handle { padding: 0; width: 12px; height: 12px; min-width: 0; min-height: 0; border-radius: 50%; background: var(--a2); border: 2px solid var(--surface); box-shadow: 0 0 8px var(--a2); }
+.tool-connect .react-flow__node, .tool-connect [data-edit] { cursor: crosshair; }
 .react-flow .react-flow__edge-path.edge-line { stroke: var(--a2); stroke-width: 2; filter: drop-shadow(0 0 5px var(--a2)); }
+
+/* ---------- Notetaker ---------- */
+.transcript { display: grid; gap: .6rem; max-height: 22rem; margin: 0; padding: .75rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; list-style: none; }
+.transcript li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: .5rem; overflow-wrap: anywhere; }
+.rec-dot { flex: none; width: .7rem; height: .7rem; border-radius: 50%; background: var(--a3); box-shadow: 0 0 10px var(--a3); }
+.load { width: 100%; height: .6rem; accent-color: var(--accent); }

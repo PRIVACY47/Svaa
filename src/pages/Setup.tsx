@@ -65,7 +65,7 @@ export function Setup() {
   return (
     <div className="mx-auto min-h-screen w-full max-w-6xl px-4 pb-16 md:px-10">
       <header className="flex flex-wrap items-center justify-between gap-3 py-5">
-        <span className="brand"><LogoMark /> Svaa</span>
+        <Link to="/" className="brand" aria-label="Svaa, landing page"><LogoMark /> Svaa</Link>
         <span className="ml-auto flex items-center gap-2"><MotionToggle /><ThemeSwitch /></span>
         <Link to="/home" className="btn" onClick={() => { setQuiz({ result: null }); finishOnboarding(); }}>Skip to workspace →</Link>
       </header>

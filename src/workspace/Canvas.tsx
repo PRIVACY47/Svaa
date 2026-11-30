@@ -1,22 +1,32 @@
 import {
-  Background, BackgroundVariant, BaseEdge, getBezierPath, Handle, Position, ReactFlow, ReactFlowProvider,
+  Background, BackgroundVariant, BaseEdge, ConnectionMode, getBezierPath, Handle, Position, ReactFlow, ReactFlowProvider,
   useNodesState, useReactFlow, useViewport, ViewportPortal,
-  type EdgeProps, type Node, type NodeProps, type OnNodesChange,
+  type EdgeProps, type Node, type NodeProps, type OnConnectEnd, type OnNodesChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useEffect, useRef, useState, type DragEvent, type PointerEvent } from 'react';
+import { ContextMenu } from 'radix-ui';
+import { createContext, useContext, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { Icon } from '../components/Icon';
 import { useMotionLevel } from '../lib/appearance';
-import { connect, setBoard, type Board } from '../lib/board';
+import { connect, finishCard, freeSpot, getBoard, removeCard, setBoard, type Board } from '../lib/board';
 import { useStore } from '../lib/store';
 import type { Card } from '../lib/types';
+import { CanvasMenu } from './CanvasMenu';
 import { CardBody } from './CardBody';
+import { CardEditor, type EditField } from './CardEditor';
 import { cardLabels, morphName, useWorkspace } from './context';
+import { ToolRail, type Tool } from './ToolRail';
 
-type CardNode = Node<{ card: Card; linking: boolean }, 'card'>;
+type CardNode = Node<{ card: Card; linking: boolean; editing: EditField | null }, 'card'>;
+type Editing = { id: string; field: EditField; fresh: boolean } | null;
+
+const FinishEdit = createContext<(id: string, title: string, content: string, refocus: boolean) => void>(() => {});
+const nodeElement = (id: string) => document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(id)}"]`);
 
 function CardNodeView({ data }: NodeProps<CardNode>) {
   const { editCard, editPlan, highlight } = useWorkspace();
-  const { card, linking } = data;
+  const finish = useContext(FinishEdit);
+  const { card, linking, editing } = data;
   const lit = highlight === card.id;
   return (
     <article className={`paper type-${card.type} ${lit ? 'highlight' : ''} ${linking ? 'linking' : ''}`}
@@ -24,33 +34,33 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
       <Handle type="target" position={Position.Left} />
       <header>
         <span className="eyebrow">{cardLabels[card.type] ?? 'Note'}</span>
-        <button type="button" className="more nodrag" aria-label={`Edit ${card.title}`}
+        <button type="button" className="more nodrag" aria-label={`Edit ${card.title || 'new card'}`}
           onClick={() => (card.type === 'plan' ? editPlan() : editCard(card))}>•••</button>
       </header>
-      <h3>{card.title}</h3>
-      <CardBody card={card} />
+      {editing
+        ? <CardEditor card={card} field={editing} onDone={(title, content, refocus) => finish(card.id, title, content, refocus)} />
+        : (
+          <>
+            <h3 data-edit={card.type === 'plan' ? undefined : 'title'}>{card.title || 'Untitled'}</h3>
+            <CardBody card={card} />
+          </>
+        )}
       <Handle type="source" position={Position.Right} />
     </article>
   );
 }
 
-/** A glowing connection with a light travelling along it. */
+/** A glowing connection. It stays still: nothing on the canvas moves by itself. */
 function ThreadEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition }: EdgeProps) {
   const [path] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
-  return (
-    <>
-      <BaseEdge id={id} path={path} className="edge-line" />
-      <path d={path} pathLength={100} className="edge-light" fill="none" />
-    </>
-  );
+  return <BaseEdge id={id} path={path} className="edge-line" />;
 }
 
 const nodeTypes = { card: CardNodeView };
 const edgeTypes = { thread: ThreadEdge };
-export type Tool = 'select' | 'pan' | 'draw' | 'connect';
 
-function Flow({ board, onAttach, onAdd }: { board: Board; onAttach: (files: Iterable<File>) => void; onAdd: (type: string) => void }) {
-  const { project, stage, highlight } = useWorkspace();
+function Flow({ board, onAttach }: { board: Board; onAttach: (files: Iterable<File>) => void }) {
+  const { project, stage, highlight, editCard, editPlan } = useWorkspace();
   const level = useMotionLevel();
   const grid = useStore((s) => s.canvasGrid);
   const { updateProject, notify } = useStore.getState();
@@ -58,39 +68,47 @@ function Flow({ board, onAttach, onAdd }: { board: Board; onAttach: (files: Iter
   const { zoom } = useViewport();
   const [tool, setTool] = useState<Tool>('select');
   const [first, setFirst] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [target, setTarget] = useState<{ id: string | null; x: number; y: number }>({ id: null, x: 0, y: 0 });
+  // Set when a menu action hands focus to something else, so the menu does not take it back.
+  const handedOn = useRef(false);
+  const frame = useRef<HTMLDivElement>(null);
   // The ref holds the stroke being drawn, so fast pointer events never read a stale copy.
   const drawing = useRef<number[][] | null>(null);
   const [stroke, setStroke] = useState<number[][] | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState<CardNode>([]);
-  const save = (next: Board, note?: string) => updateProject(project.id, (p) => setBoard(p, stage, next, note));
+  // Always starts from the latest saved board, so quick successive actions never overwrite each other.
+  const change = (next: (current: Board) => Board, note?: string) =>
+    updateProject(project.id, (p) => setBoard(p, stage, next(getBoard(p, stage)), note));
 
   // The store is the source of truth; keep what React Flow measured and selected.
-  const signature = JSON.stringify([board.cards, first]);
+  const signature = JSON.stringify([board.cards, first, editing]);
   useEffect(() => {
     setNodes((previous) => board.cards.map((card) => ({
       ...previous.find((n) => n.id === card.id),
       id: card.id,
       type: 'card' as const,
       position: { x: card.x, y: card.y },
-      data: { card, linking: first === card.id },
+      data: { card, linking: first === card.id, editing: editing?.id === card.id ? editing.field : null },
+      draggable: editing?.id === card.id ? false : undefined,
       ariaRole: 'group' as const,
-      ariaLabel: `${cardLabels[card.type] ?? 'Note'}: ${card.title}`,
+      ariaLabel: `${cardLabels[card.type] ?? 'Note'}: ${card.title || 'Untitled'}`,
     })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, setNodes]);
 
-  const edges = board.edges.map(([source, target]) => ({ id: `${source}>${target}`, source, target, type: 'thread', focusable: false }));
+  const edges = board.edges.map(([source, to]) => ({ id: `${source}>${to}`, source, target: to, type: 'thread', focusable: false }));
 
   const place = (moved: { id: string; x: number; y: number }[]) => {
     if (!moved.length) return;
-    save({
-      ...board,
-      cards: board.cards.map((card) => {
+    change((current) => ({
+      ...current,
+      cards: current.cards.map((card) => {
         const at = moved.find((m) => m.id === card.id);
         return at ? { ...card, x: Math.round(at.x), y: Math.round(at.y) } : card;
       }),
-    });
+    }));
   };
   // Arrow-key moves arrive as changes; drags are saved when they stop.
   const changed: OnNodesChange<CardNode> = (changes) => {
@@ -98,14 +116,106 @@ function Flow({ board, onAttach, onAdd }: { board: Board; onAttach: (files: Iter
     place(changes.toArray().flatMap((c) => (c.type === 'position' && c.position && !c.dragging ? [{ id: c.id, ...c.position }] : [])));
   };
 
-  const link = (a: string, b: string) => { save(connect(board, a, b), 'You connected two cards'); notify('Cards connected'); };
-  const clicked = (id: string) => {
-    if (tool !== 'connect') return;
-    if (!first) { setFirst(id); notify('Choose the other card'); return; }
-    if (first !== id) link(first, id);
-    setFirst(null);
+  /* ---------- Creating and typing ---------- */
+  const createAt = (type: string, x: number, y: number) => {
+    const id = crypto.randomUUID();
+    change((current) => ({ ...current, cards: [...current.cards, { id, type, title: '', content: '', ...freeSpot(current.cards, x, y) }] }));
     setTool('select');
+    setFirst(null);
+    setEditing({ id, field: 'title', fresh: true });
   };
+  /** Adds under the pointer, with the title roughly where the click landed. */
+  const createAtScreen = (type: string, clientX: number, clientY: number) => {
+    const at = flow.screenToFlowPosition({ x: clientX, y: clientY });
+    createAt(type, at.x - 40, at.y - 50);
+  };
+  const createInView = (type: string) => {
+    const box = frame.current!.getBoundingClientRect();
+    createAtScreen(type, box.left + box.width / 2 - 70, box.top + box.height / 2 - 30);
+  };
+  const startEdit = (id: string, field: EditField = 'title') => {
+    const card = board.cards.find((c) => c.id === id);
+    if (!card) return;
+    if (card.type === 'plan') editPlan();
+    else setEditing({ id, field, fresh: false });
+  };
+  const finish = (id: string, title: string, content: string, refocus: boolean) => {
+    const fresh = editing?.id === id && editing.fresh;
+    setEditing((now) => (now?.id === id ? null : now));
+    const saved = useStore.getState().projects.find((p) => p.id === project.id);
+    const card = saved && getBoard(saved, stage).cards.find((c) => c.id === id);
+    if (!card) return;
+    const note = fresh
+      ? (title.trim() || content.trim() ? 'You added a canvas card' : undefined)
+      : (title.trim() !== card.title || content.trim() !== card.content ? 'You updated a canvas card' : undefined);
+    change((current) => finishCard(current, id, title, content, fresh), note);
+    if (refocus) requestAnimationFrame(() => nodeElement(id)?.focus({ preventScroll: true }));
+  };
+  const stopTyping = () => {
+    const active = document.activeElement as HTMLElement | null;
+    if (active?.closest('.card-editor')) active.blur();
+  };
+
+  /* ---------- Connecting ---------- */
+  const link = (a: string, b: string) => { change((current) => connect(current, a, b), 'You connected two cards'); notify('Cards connected'); };
+  const chooseTool = (next: Tool) => {
+    setTool(next);
+    setFirst(null);
+    if (next === 'connect') notify('Click cards one after another. Press Esc to stop.');
+  };
+  const clicked = (id: string, element: Element) => {
+    if (editing?.id === id) return;
+    stopTyping();
+    if (tool === 'connect') {
+      if (!first) { setFirst(id); return; }
+      if (first !== id) link(first, id);
+      // Stay on, ready to chain from the card just clicked; clicking it again lets go.
+      setFirst(first === id ? null : id);
+      return;
+    }
+    const part = element.closest<HTMLElement>('[data-edit]')?.dataset.edit as EditField | undefined;
+    if (tool === 'select' && part) startEdit(id, part);
+  };
+  // Letting go anywhere on a card connects to it, not only on its small dot.
+  const connectEnd: OnConnectEnd = (event, state) => {
+    if (state.isValid || !state.fromNode) return;
+    const at = 'changedTouches' in event ? event.changedTouches[0] : event;
+    const over = document.elementFromPoint(at.clientX, at.clientY)?.closest<HTMLElement>('.react-flow__node')?.dataset.id;
+    if (over && over !== state.fromNode.id) link(state.fromNode.id, over);
+  };
+
+  const keys = (e: KeyboardEvent) => {
+    const id = (e.target as Element).closest<HTMLElement>('.react-flow__node')?.dataset.id;
+    if (e.key === 'F2' && id) { e.preventDefault(); startEdit(id); }
+  };
+  // Esc puts a tool down, wherever focus is.
+  useEffect(() => {
+    if (tool === 'select') return;
+    const leave = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setTool('select'); setFirst(null); } };
+    addEventListener('keydown', leave);
+    return () => removeEventListener('keydown', leave);
+  }, [tool]);
+
+  /* ---------- Menu ---------- */
+  /** Remembers what was under the pointer. Text fields keep the browser's own menu, for copy and paste. */
+  const aim = (e: { target: EventTarget; clientX: number; clientY: number; stopPropagation: () => void }) => {
+    const element = e.target as Element;
+    if (element.closest('input, textarea')) { e.stopPropagation(); return; }
+    setTarget({ id: element.closest<HTMLElement>('.react-flow__node')?.dataset.id ?? null, x: e.clientX, y: e.clientY });
+  };
+  const menuCard = board.cards.find((c) => c.id === target.id) ?? null;
+  const actions = {
+    edit: () => { handedOn.current = true; startEdit(menuCard!.id); },
+    connect: () => { setTool('connect'); setFirst(menuCard!.id); notify('Click the cards to connect. Press Esc to stop.'); },
+    form: () => { handedOn.current = true; if (menuCard!.type === 'plan') editPlan(); else editCard(menuCard!); },
+    retype: (type: string) => change((current) => ({ ...current, cards: current.cards.map((c) => (c.id === target.id ? { ...c, type } : c)) }), 'You updated a canvas card'),
+    remove: () => {
+      const before = project;
+      change((current) => removeCard(current, menuCard!.id), 'You removed a canvas card');
+      notify('Card removed', () => updateProject(before.id, () => before));
+    },
+  };
+  const pickFile = () => fileInput.current?.click();
 
   const point = (e: PointerEvent) => {
     const p = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
@@ -114,7 +224,7 @@ function Flow({ board, onAttach, onAdd }: { board: Board; onAttach: (files: Iter
   const endStroke = () => {
     const points = drawing.current;
     drawing.current = null;
-    if (points && points.length > 1) save({ ...board, ink: [...board.ink, points] });
+    if (points && points.length > 1) change((current) => ({ ...current, ink: [...current.ink, points] }));
     setStroke(null);
   };
 
@@ -136,63 +246,82 @@ function Flow({ board, onAttach, onAdd }: { board: Board; onAttach: (files: Iter
   };
   const animate = { duration: level === 'full' ? 300 : 0 };
   const strokes = stroke ? [...board.ink, stroke] : board.ink;
-
-  const toolButton = (key: Tool, label: string) => (
-    <button type="button" className="tool" aria-pressed={tool === key} onClick={() => { setTool(key); setFirst(null); if (key === 'connect') notify('Select two cards to connect them'); }}>{label}</button>
-  );
+  const percent = Math.round(zoom * 100);
 
   return (
-    <div className={`board tool-${tool}`} onDragOver={(e) => e.preventDefault()} onDrop={drop}>
-      <div className="flow-frame">
-      <ReactFlow<CardNode>
-        nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
-        onNodesChange={changed}
-        onNodeDragStop={(_, __, dragged) => place(dragged.map((n) => ({ id: n.id, ...n.position })))}
-        onNodeClick={(_, node) => clicked(node.id)}
-        onConnect={(c) => link(c.source, c.target)}
-        nodesDraggable={tool === 'select'}
-        nodesFocusable edgesFocusable={false}
-        deleteKeyCode={null}
-        zoomOnScroll={false} preventScrolling={false}
-        minZoom={0.3} maxZoom={1.75}
-        fitView fitViewOptions={{ padding: 0.08, minZoom: 0.86, maxZoom: 1 }} 
-        /* Never opens below 86%, so checkboxes on cards stay at least 24px. */
-        aria-label={`${project.stages[stage].name} canvas`}
-      >
-        {grid && <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />}
-        <ViewportPortal>
-          <svg className="ink" aria-hidden="true">
-            {strokes.map((points, i) => <polyline key={i} points={points.map((p) => p.join(',')).join(' ')} />)}
-          </svg>
-        </ViewportPortal>
-      </ReactFlow>
-      </div>
+    <div className={`board tool-${tool}`} onDragOver={(e) => e.preventDefault()} onDrop={drop} onKeyDown={keys}>
+      <div className="board-stage">
+        <div className="board-surface">
+          <ContextMenu.Root>
+            <ContextMenu.Trigger asChild>
+              <div ref={frame} className="flow-frame" onContextMenuCapture={aim} onPointerDownCapture={aim}
+                onDoubleClick={(e) => { if ((e.target as Element).classList.contains('react-flow__pane')) createAtScreen('note', e.clientX, e.clientY); }}>
+                <FinishEdit.Provider value={finish}>
+                  <ReactFlow<CardNode>
+                    nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
+                    onNodesChange={changed}
+                    onNodeDragStop={(_, __, dragged) => place(dragged.map((n) => ({ id: n.id, ...n.position })))}
+                    onNodeClick={(e, node) => clicked(node.id, e.target as Element)}
+                    onPaneClick={stopTyping}
+                    onConnect={(c) => link(c.source, c.target)}
+                    onConnectEnd={connectEnd}
+                    connectionMode={ConnectionMode.Loose} connectionRadius={36}
+                    nodesDraggable={tool === 'select'}
+                    nodesFocusable edgesFocusable={false}
+                    deleteKeyCode={null}
+                    zoomOnScroll={false} zoomOnDoubleClick={false} preventScrolling={false}
+                    minZoom={0.3} maxZoom={1.75}
+                    /* Never opens below 86%, so checkboxes on cards stay at least 24px. */
+                    fitView fitViewOptions={{ padding: 0.08, minZoom: 0.86, maxZoom: 1 }}
+                    aria-label={`${project.stages[stage].name} canvas`}
+                  >
+                    {grid && <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />}
+                    <ViewportPortal>
+                      <svg className="ink" aria-hidden="true">
+                        {strokes.map((points, i) => <polyline key={i} points={points.map((p) => p.join(',')).join(' ')} />)}
+                      </svg>
+                    </ViewportPortal>
+                  </ReactFlow>
+                </FinishEdit.Provider>
+              </div>
+            </ContextMenu.Trigger>
+            <ContextMenu.Portal>
+              <ContextMenu.Content className="menu" aria-label={menuCard ? `Actions for ${menuCard.title || 'Untitled'}` : 'Add to canvas'}
+                onCloseAutoFocus={(e) => {
+                  e.preventDefault();
+                  if (!handedOn.current && target.id) nodeElement(target.id)?.focus({ preventScroll: true });
+                  handedOn.current = false;
+                }}>
+                <CanvasMenu card={menuCard} actions={actions} onAttach={pickFile}
+                  onAdd={(type) => { handedOn.current = true; createAtScreen(type, target.x, target.y); }} />
+              </ContextMenu.Content>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>
 
-      {tool === 'draw' && (
-        <div className="sketch-layer" aria-label="Sketch area" role="application"
-          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = [point(e)]; setStroke(drawing.current); }}
-          onPointerMove={(e) => { if (drawing.current) { drawing.current = [...drawing.current, point(e)]; setStroke(drawing.current); } }}
-          onPointerUp={endStroke} onPointerCancel={endStroke} />
-      )}
-      {!board.cards.length && <p className="board-empty">This phase is empty. Add a card or drop a file here.</p>}
+          {tool === 'draw' && (
+            <div className="sketch-layer" aria-label="Sketch area" role="application"
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = [point(e)]; setStroke(drawing.current); }}
+              onPointerMove={(e) => { if (drawing.current) { drawing.current = [...drawing.current, point(e)]; setStroke(drawing.current); } }}
+              onPointerUp={endStroke} onPointerCancel={endStroke} />
+          )}
+          {!board.cards.length && <p className="board-empty">Double-click anywhere to start writing, or drop a file here.</p>}
+        </div>
 
-      <div className="dock" role="toolbar" aria-label="Canvas tools">
-        {toolButton('select', 'Select')}
-        {toolButton('pan', 'Pan')}
-        {toolButton('draw', 'Sketch')}
-        <button type="button" className="tool" disabled={!board.ink.length} onClick={() => save({ ...board, ink: board.ink.slice(0, -1) })}>Undo stroke</button>
-        {toolButton('connect', 'Connect')}
-        <span className="dock-split" aria-hidden="true" />
-        {['note', 'idea', 'list', 'link'].map((type) => (
-          <button key={type} type="button" className="tool" aria-label={`Add ${type}`} onClick={() => onAdd(type)}>+ {type}</button>
-        ))}
-        <button type="button" className="tool" onClick={() => fileInput.current?.click()}>Attach file</button>
-        <span className="dock-split" aria-hidden="true" />
-        <button type="button" className="tool" aria-label="Zoom out" onClick={() => flow.zoomOut(animate)}>−</button>
-        <button type="button" className="tool" onClick={() => flow.fitView({ padding: 0.15, maxZoom: 1, ...animate })}>Fit {Math.round(zoom * 100)}%</button>
-        <button type="button" className="tool" aria-label="Zoom in" onClick={() => flow.zoomIn(animate)}>+</button>
+        <ToolRail tool={tool} onTool={chooseTool} onAdd={createInView} onAttach={pickFile}
+          canUndoStroke={board.ink.length > 0}
+          onUndoStroke={() => change((current) => ({ ...current, ink: current.ink.slice(0, -1) }))} />
       </div>
-      <p className="m-0 px-4 pb-3 text-sm text-muted">Keyboard: Tab to a card, Enter to select it, arrow keys to move. Edit a card to change its connections.</p>
+      <div className="board-foot">
+        <p className="m-0 min-w-0 flex-1 basis-64 text-sm text-muted">
+          Double-click to add · click text to edit · drag a dot to connect · right-click or hold for more.
+          {' '}Keys: F2 type, Enter then arrows move, Shift+F10 menu, Esc finish.
+        </p>
+        <div className="zoom" role="toolbar" aria-label="Zoom">
+          <button type="button" className="tool" aria-label="Zoom out" onClick={() => flow.zoomOut(animate)}><Icon name="minus" /></button>
+          <button type="button" className="tool" aria-label={`Fit to screen, now ${percent}%`} onClick={() => flow.fitView({ padding: 0.15, maxZoom: 1, ...animate })}>{percent}%</button>
+          <button type="button" className="tool" aria-label="Zoom in" onClick={() => flow.zoomIn(animate)}><Icon name="plus" /></button>
+        </div>
+      </div>
       <input ref={fileInput} type="file" multiple hidden data-testid="canvas-files" onChange={(e) => { if (e.target.files) onAttach(e.target.files); e.target.value = ''; }} />
     </div>
   );

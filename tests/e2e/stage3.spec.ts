@@ -29,7 +29,7 @@ for (const motion of ['full', 'off']) {
     await page.goto('/#/home');
     await page.getByRole('link', { name: 'New project' }).click();
     const open = page.getByRole('button', { name: 'Open project canvas →' });
-    await expect(open).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Open blank canvas →' })).toBeEnabled();
 
     await page.getByRole('button', { name: 'Generate with AI' }).click();
     await expect(page.getByRole('alert')).toHaveText('Give your project a name');
@@ -64,7 +64,7 @@ for (const motion of ['full', 'off']) {
     await page.getByLabel('Phase 5 name').fill('collect');
     await page.getByLabel('Phase 5 next step').fill('Again');
     await open.click();
-    await expect(page.getByRole('alert')).toHaveText('Give each phase a distinct name and a next step');
+    await expect(page.getByRole('alert')).toHaveText('Give each phase a distinct name');
     await page.getByLabel('Phase 5 name').fill('Follow up');
 
     // The draft survives a visit elsewhere.
@@ -140,7 +140,9 @@ for (const theme of ['light', 'dark']) {
     await page.locator('input[type=file]').setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
     await page.getByRole('button', { name: 'Generate with AI' }).click();
     await page.getByRole('button', { name: 'Add phase' }).click();
+    await page.getByLabel(/Phase \d+ next step/).last().fill('A step with no phase');
     await page.getByRole('button', { name: 'Open project canvas →' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
     await scan(page, 'plan with error');
     await page.goto('/#/thoughts');
     await scan(page, 'ideas');

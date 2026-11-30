@@ -167,11 +167,11 @@ function Opened({ project, library }: { project: Project; library: boolean }) {
                   <button key={key} type="button" aria-pressed={view === key} data-state={view === key ? 'on' : 'off'} onClick={() => showView(key)}>{label}</button>
                 ))}
               </div>
-              <button type="button" className="btn" onClick={() => add('note')}>+ Add card</button>
+              {view !== 'canvas' && <button type="button" className="btn" onClick={() => add('note')}>+ Add card</button>}
             </div>
 
             <h2 className="sr-only">{project.stages[stage].name} phase</h2>
-            {view === 'canvas' && <Canvas key={stage} board={board} onAttach={attach} onAdd={add} />}
+            {view === 'canvas' && <Canvas key={stage} board={board} onAttach={attach} />}
             {view === 'map' && <MindMap board={board} />}
             {view === 'checklist' && <Checklist board={board} />}
             {view === 'document' && <DocumentView board={board} />}

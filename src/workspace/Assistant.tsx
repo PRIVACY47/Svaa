@@ -66,7 +66,7 @@ function CatchUp({ project, onOpen }: { project: Project; onOpen: (ref: SourceRe
   const done = project.steps.filter((s) => s.done);
   const sections: [string, string, SourceRef[]][] = [
     ['What we’re working on', book.origin?.content || project.description, book.origin ? [book.origin.ref] : []],
-    ['Progress so far', `${project.stages.map((s) => s.name).join(' → ')}\nCurrent phase: ${book.stage.name}. ${done.length ? `Completed: ${done.map((s) => s.name).join(', ')}.` : `All ${project.steps.length} steps are still open.`}`, []],
+    ['Progress so far', `${project.stages.map((s) => s.name).join(' → ')}\nCurrent phase: ${book.stage.name}. ${done.length ? `Completed: ${done.map((s) => s.name).join(', ')}.` : (project.steps.length ? `All ${project.steps.length} steps are still open.` : 'No steps yet.')}`, []],
     ['Recorded decisions', book.decisions.map((d) => d.text).join('\n\n') || 'No decision has been recorded yet.', book.decisions.map((d) => d.ref)],
     ['Where the files live', book.files.map((f) => `${f.name} · ${f.place}`).join('\n') || 'No files attached yet.', book.files.map((f) => f.ref)],
     ['Where to begin', book.action ? `${book.action.text} · ${book.action.place}` : 'Review the canvas and choose a first step.', book.action ? [book.action.ref] : []],

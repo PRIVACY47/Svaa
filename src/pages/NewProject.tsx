@@ -106,7 +106,7 @@ export function NewProject() {
     <>
       <p className="eyebrow m-0">Start with what you have</p>
       <h1 className="mt-3 mb-2">New <span className="aurora-text">project</span></h1>
-      <p className="mt-0 mb-8 text-muted">A rough brief is enough. Every suggested step can be changed.</p>
+      <p className="mt-0 mb-8 text-muted">A name is enough. Add phases yourself, ask AI for a starting point, or just open a blank canvas.</p>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
         <div ref={form} className="card grid grid-cols-[minmax(0,1fr)] gap-5 p-6">
@@ -170,14 +170,14 @@ export function NewProject() {
 
         <section ref={planBox} className="card card-glow min-w-0 scroll-mt-24 p-6" aria-labelledby="steps-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="steps-title" className="m-0">Project steps</h2>
-            <button className="btn btn-primary" onClick={generate}>{plan.length ? 'Regenerate with AI' : 'Generate with AI'}</button>
+            <h2 id="steps-title" className="m-0">Project steps <span className="font-sans text-base font-normal text-muted">(optional)</span></h2>
+            <button className="btn" onClick={generate}>{plan.length ? 'Regenerate with AI' : 'Generate with AI'}</button>
           </div>
-          <p className="text-sm text-muted">Simulated: the plan comes from templates matched to your words.</p>
+          <p className="text-sm text-muted">AI is simulated: its plan comes from templates matched to your words.</p>
           <p className="sr-only" role="status">{status}</p>
 
           {plan.length > 1 && <Thread className="mb-4" stages={plan.map((s, i) => s.phase.trim() || `Phase ${i + 1}`)} current={0} />}
-          {!plan.length && <p className="plan-empty">{material ? 'Your material is ready. Generate a starting plan, then edit it here.' : 'Generate a starting plan from your material, then edit it here.'}</p>}
+          {!plan.length && <p className="plan-empty">{material ? 'Your material will be waiting on the canvas.' : 'No phases yet, and none needed.'} Add your own, or ask AI to suggest some.</p>}
 
           <ol className="m-0 grid list-none gap-3 p-0">
             <AnimatePresence initial={false} mode="popLayout">
@@ -190,7 +190,7 @@ export function NewProject() {
                   <div className="grid min-w-0 gap-2">
                     <input className="field font-semibold" aria-label={`Phase ${i + 1} name`} placeholder="Phase name" value={s.phase}
                       onChange={(e) => setPlan(plan.map((x) => (x.id === s.id ? { ...x, phase: e.target.value } : x)))} />
-                    <input className="field" aria-label={`Phase ${i + 1} next step`} placeholder="Next step" value={s.task}
+                    <input className="field" aria-label={`Phase ${i + 1} next step`} placeholder="Next step (optional)" value={s.task}
                       onChange={(e) => setPlan(plan.map((x) => (x.id === s.id ? { ...x, task: e.target.value } : x)))} />
                     <div className="flex gap-2">
                       <button className="btn btn-icon" aria-label={`Move phase ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
@@ -204,13 +204,13 @@ export function NewProject() {
           </ol>
 
           <div className="mt-4 flex flex-wrap gap-3">
-            {plan.length > 0 && <button className="btn" onClick={() => setPlan([...plan, row()])}><Icon name="plus" /> Add phase</button>}
+            <button className="btn" onClick={() => setPlan([...plan, row()])}><Icon name="plus" /> Add phase</button>
             {removed && <button className="btn" onClick={undo}>Undo remove</button>}
           </div>
           {error && <p id="form-error" role="alert" className="form-error">{error.message}</p>}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <span className="text-sm text-muted">{plan.length ? `${plan.length} phases` : 'Steps are editable'}</span>
-            <button className="btn btn-primary" disabled={!plan.length} onClick={create}>Open project canvas →</button>
+            <span className="text-sm text-muted">{plan.length ? `${plan.length} ${plan.length === 1 ? 'phase' : 'phases'}` : 'You can add phases later'}</span>
+            <button className="btn btn-primary" onClick={create}>{plan.length ? 'Open project canvas →' : 'Open blank canvas →'}</button>
           </div>
         </section>
       </div>

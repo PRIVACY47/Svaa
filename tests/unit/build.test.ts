@@ -50,8 +50,31 @@ describe('project creation', () => {
   it('requires a name, and distinct phases that each have a step', () => {
     expect(planError(draft())).toBeNull();
     expect(planError(draft({ name: ' ' }))?.field).toBe('name');
-    expect(planError(draft({ plan: [] }))?.field).toBe('plan');
+    expect(planError(draft({ plan: [] }))).toBeNull();
     expect(planError(draft({ plan: [{ id: 'a', phase: 'Draft', task: 'x' }, { id: 'b', phase: 'draft ', task: 'y' }] }))?.field).toBe('plan');
-    expect(planError(draft({ plan: [{ id: 'a', phase: 'Draft', task: ' ' }] }))?.field).toBe('plan');
+    expect(planError(draft({ plan: [{ id: 'a', phase: 'Draft', task: ' ' }] }))).toBeNull();
+    expect(planError(draft({ plan: [{ id: 'a', phase: ' ', task: 'x' }] }))?.field).toBe('plan');
+  });
+});
+
+describe('starting without AI', () => {
+  it('opens one empty canvas when there are no phases', () => {
+    const { project } = buildProject(
+      { name: 'Blank', context: '', type: 'Automatic', custom: '', ideas: [], files: [], plan: [] }, [], [], () => 'x');
+    expect(project.stages.map((s) => s.name)).toEqual(['Ideas']);
+    expect(project.steps).toEqual([]);
+    expect(project.nodes[0]).toEqual([]);
+    expect(project.next).toBe('');
+  });
+
+  it('keeps a phase that has no next step, and ignores untouched rows', () => {
+    const { project } = buildProject(
+      { name: 'Mine', context: '', type: 'Automatic', custom: '', ideas: [], files: [],
+        plan: [{ id: 'a', phase: 'Explore', task: '' }, { id: 'b', phase: '', task: '' }, { id: 'c', phase: 'Build', task: 'Sketch it' }] },
+      [], [], () => 'x');
+    expect(project.stages.map((s) => s.name)).toEqual(['Explore', 'Build']);
+    expect(project.steps.map((s) => s.name)).toEqual(['Sketch it']);
+    expect(project.nodes[0]).toEqual([]);
+    expect(project.nodes[1].map((c) => c.type)).toEqual(['plan']);
   });
 });

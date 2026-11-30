@@ -19,7 +19,7 @@ export function Preview({ style }: { style: WorkStyle }) {
     body = (
       <div className="flex gap-3">
         <span className="aurora-bg grid size-11 shrink-0 place-items-center rounded"><Icon name="check" size={22} /></span>
-        <div><p className="m-0 text-sm text-muted">{p.title} · {open?.stage ?? p.stages[i].name}</p><h3 className="m-0">{open?.name ?? p.next}</h3></div>
+        <div><p className="m-0 text-sm text-muted">{p.title} · {open?.stage ?? p.stages[i].name}</p><h3 className="m-0">{open?.name || p.next || 'Open the canvas'}</h3></div>
       </div>
     );
   } else if (style === 'deep') {
