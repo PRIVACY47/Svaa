@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f2f6">
+  <meta name="description" content="Svaa is a workspace for non-linear work.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <title>Svaa — a workspace for non-linear work</title>
+  <script>
+    // Apply the saved theme and motion level before the first paint.
+    (function () {
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem('svaa.v2')).state || {}; } catch (e) {}
+      var root = document.documentElement;
+      root.dataset.theme = saved.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      root.dataset.motion = saved.motion || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'full');
+    })();
+  </script>
+  <script type="module" crossorigin src="./assets/index-UsHZ6ct9.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-Dl_DZoUm.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DOFYx0-5.css">
+</head>
+<body>
+  <div id="root"></div>
+</body>
+</html>

@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dl_DZoUm.js";import{m as t}from"./index-UsHZ6ct9.js";var n=e(t(),1);function r(e){let[t,r]=(0,n.useState)(()=>matchMedia(e).matches);return(0,n.useEffect)(()=>{let t=matchMedia(e),n=()=>r(t.matches);return n(),t.addEventListener(`change`,n),()=>t.removeEventListener(`change`,n)},[e]),t}export{r as t};
