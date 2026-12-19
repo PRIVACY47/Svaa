@@ -1,0 +1,175 @@
+/* The same work, shaped for your mind: five panels in the thread's colours. One is open at a time. */
+@layer components {
+  .mi { width: min(88rem, 100%); margin: 0 auto; padding: clamp(3rem, 7vw, 5.5rem) clamp(1rem, 3vw, 2.5rem) clamp(4rem, 8vw, 6.5rem); }
+  .mi-top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: end; gap: 1rem 3rem; margin-bottom: clamp(1.8rem, 3.5vw, 2.8rem); }
+  .mi-top .s-sub { justify-self: end; }
+  .mi-row { container-type: inline-size; display: flex; gap: .7rem; height: 36rem; }
+
+  .mi-mind { --c: color-mix(in oklab, var(--thread-b) var(--p), var(--thread-a)); --deep: color-mix(in oklab, var(--c) 72%, #0b1030);
+    position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; border: 1px solid color-mix(in oklab, var(--c) 34%, transparent); border-radius: 26px;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--c) 34%, var(--surface)), color-mix(in oklab, var(--c) 13%, var(--surface))); transition: flex-grow .8s var(--ease), border-color .5s; }
+  :root[data-theme='dark'] .mi-mind { --deep: color-mix(in oklab, var(--c) 80%, #fff); background: linear-gradient(180deg, color-mix(in oklab, var(--c) 30%, var(--bg)), color-mix(in oklab, var(--c) 9%, var(--bg))); }
+  .mi-mind[data-open] { flex-grow: 9; border-color: color-mix(in oklab, var(--c) 45%, var(--line)); }
+  .mi-mind::after { content: ''; position: absolute; inset: 0; z-index: 0; background: radial-gradient(90% 70% at 100% 0%, color-mix(in oklab, var(--c) 20%, transparent), transparent), var(--sheet); opacity: 0; transition: opacity .5s; pointer-events: none; }
+  .mi-mind[data-open]::after { opacity: 1; }
+
+  .mi-strip { position: absolute; inset: 0; z-index: 2; width: 100%; padding: 0; border: 0; border-radius: inherit; background: none; color: var(--ink); cursor: pointer; transition: opacity .3s .2s; }
+  .mi-strip span { position: absolute; left: 50%; bottom: 1.8rem; display: grid; gap: .55rem; translate: -50% 0; text-align: left; white-space: nowrap; writing-mode: vertical-rl; text-orientation: sideways; rotate: 180deg; }
+  .mi-strip b { color: var(--deep); font-size: .92rem; font-weight: 600; line-height: 1; }
+  .mi-strip em { font: italic 400 1.6rem/1 var(--font-display); letter-spacing: -.01em; }
+  .mi-strip:focus-visible { outline-offset: -4px; }
+  .mi-mind:not([data-open]):hover { border-color: var(--c); }
+  [data-open] > .mi-strip { opacity: 0; pointer-events: none; transition: opacity .15s; }
+  [data-open] > .mi-strip:focus-visible { opacity: 1; }
+  [data-open] > .mi-strip span { visibility: hidden; }
+
+  /* The line that counts down to the next panel. It waits while you point at the panels or move through them. */
+  .mi-time { position: absolute; inset: auto 0 0; z-index: 3; height: 3px; background: var(--c); transform-origin: left; animation: mi-time 5.5s linear paused both; }
+  .mi-time[data-run] { animation-play-state: running; }
+  .mi-row:is(:hover, :focus-within) .mi-time { animation-play-state: paused; }
+  @keyframes mi-time { from { transform: scaleX(0); } }
+  .mi-play { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; margin: 1rem auto 0; padding: 0 1rem; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: var(--ink-2); font-size: .88rem; font-weight: 500; cursor: pointer; }
+  .mi-play:hover { border-color: var(--muted); color: var(--ink); }
+
+  /* The open scene is laid out at its final width, so nothing inside reflows while the panel grows. */
+  .mi-body { position: absolute; inset: 0 auto 0 0; z-index: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.4rem; width: calc((100cqw - 2.8rem) * 9 / 13 - 2px); padding: 1.6rem 1.8rem 1.8rem; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+  [data-open] .mi-body { opacity: 1; visibility: visible; transition: opacity .5s .25s, visibility .5s .25s; }
+  .mi-say h3 { color: var(--deep); font-size: 1rem; font-weight: 600; line-height: 1.4; }
+  .mi-quote { color: var(--ink); font: italic 400 2.3rem/1.1 var(--font-display); letter-spacing: -.015em; }
+  .mi-scene, .mi-scene > div { min-width: 0; height: 100%; }
+  .mi-scene { color: var(--ink); line-height: 1.45; }
+
+  .mi-card { border: 1px solid var(--line-strong); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
+  .mi-next { display: flex; align-items: center; gap: .55rem; color: var(--accent-ink); font-size: .9rem; font-weight: 600; }
+  .mi-next i, .mi-node i { flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--thread-b); box-shadow: 0 0 10px var(--thread-b); }
+  .mi-title { font: 400 2.7rem/1.05 var(--font-display); letter-spacing: -.02em; text-wrap: balance; }
+  .mi-label { color: var(--muted); font-size: .9rem; font-weight: 600; }
+  .mi-text { color: var(--ink-2); font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
+  .mi-go { display: inline-flex; align-items: center; gap: .5rem; justify-self: start; margin-top: .3rem; padding: .62rem 1.15rem; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: .92rem; font-weight: 600; }
+
+  /* Lightning Starter: one step takes the room, small wins wait beside it. */
+  .mi-lightning { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 1.3rem; }
+  .mi-start { display: grid; align-content: center; gap: .85rem; padding: 1.6rem 2rem; border-color: color-mix(in oklab, var(--thread-b) 55%, var(--line)); box-shadow: 0 0 0 5px color-mix(in oklab, var(--thread-b) 10%, transparent), 0 30px 70px -40px var(--glow); }
+  .mi-start ul { display: grid; gap: .5rem; margin: .2rem 0; padding: 0; list-style: none; }
+  .mi-start li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font: 400 1.35rem/1.2 var(--font-display); }
+  .mi-start li:first-child { border-color: color-mix(in oklab, var(--thread-b) 50%, var(--line)); background: color-mix(in oklab, var(--thread-b) 8%, transparent); color: var(--ink); }
+  .mi-start li span { color: var(--muted); font: 400 .84rem/1.2 var(--font-sans); white-space: nowrap; }
+  .mi-wins { display: grid; align-content: center; gap: .7rem; }
+  .mi-win { display: flex; align-items: center; gap: .8rem; min-height: 4.3rem; padding: .7rem 1rem; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); font-size: .96rem; font-weight: 500; line-height: 1.35; }
+  .mi-win i { flex: none; width: 1.3rem; height: 1.3rem; border: 1.5px solid var(--muted); border-radius: 50%; }
+
+  /* Deep Diver: the page you were in, with its material in the margin. */
+  .mi-deep { display: grid; grid-template-columns: minmax(0, 1fr) 14.5rem; gap: 1.5rem; }
+  .mi-page { display: grid; align-content: center; gap: 1rem; padding: 1.6rem clamp(1.6rem, 3vw, 3rem); border-radius: 8px 20px 20px 8px; }
+  .mi-read { font: 400 1.95rem/1.32 var(--font-display); letter-spacing: -.01em; text-wrap: pretty; }
+  .mi-read mark { padding: .04em .1em; border-radius: 3px; background: color-mix(in oklab, var(--thread-b) 22%, transparent); color: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .mi-margin { display: grid; align-content: center; justify-items: start; gap: 1rem; }
+  .mi-small { padding: .9rem 1.05rem; border-radius: 14px; }
+  .mi-small .mi-next { font-size: .88rem; line-height: 1.35; }
+
+  /* Branching Thinker: ideas from every project, and the one that crosses over. */
+  .mi-branching { position: relative; }
+  .mi-branching svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .mi-branching path { fill: none; stroke: color-mix(in oklab, var(--c) 60%, var(--line-strong)); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+  .mi-branching .across { stroke: var(--thread-b); stroke-width: 2.4; stroke-dasharray: 1 7; stroke-linecap: round; }
+  .mi-node { position: absolute; translate: -50% -50%; max-width: 13.5rem; width: max-content; padding: .72rem 1.05rem; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-size: .95rem; font-weight: 500; line-height: 1.32; text-wrap: balance; }
+  .mi-root { border: 0; border-radius: 999px; background: var(--deep); color: #fff; font-weight: 600; white-space: nowrap; }
+  :root[data-theme='dark'] .mi-root { color: #070a14; }
+  .mi-node.mi-next { gap: .5rem; max-width: none; border-color: color-mix(in oklab, var(--thread-b) 60%, var(--line)); color: var(--ink); font-size: .95rem; box-shadow: 0 0 0 4px color-mix(in oklab, var(--thread-b) 11%, transparent), var(--shadow); }
+
+  /* Visual Mapper: everything on the wall. */
+  .mi-visual { position: relative; }
+  .mi-visual > div { position: absolute; }
+  .v-page { left: 0; top: 0; width: 17rem; padding: 1.2rem 1.2rem 1.3rem; border-radius: 12px; background: #10231f; box-shadow: var(--shadow-lg); color: #eafff7; rotate: -2deg; }
+  .v-page p { font: 400 2.7rem/.98 var(--font-display); letter-spacing: -.02em; }
+  .v-page span { display: block; width: 74%; height: .4rem; margin: .8rem 0 1rem; border-radius: 99px; background: rgb(234 255 247 / .25); box-shadow: 0 .75rem 0 rgb(234 255 247 / .25); }
+  .v-page i { display: inline-block; margin-top: .65rem; padding: .35rem .8rem; border-radius: 99px; background: #8ff0c8; color: #10231f; font-size: .78rem; font-style: normal; font-weight: 600; }
+  .v-story { right: 0; top: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; width: 17.5rem; padding: .75rem .75rem .6rem; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-lg); rotate: 2deg; }
+  .v-story svg { width: 100%; border-radius: 7px; background: var(--sunken); fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .v-story p { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+  .v-look { left: 0; bottom: 1%; display: grid; grid-template-columns: repeat(3, 3.2rem); padding: .55rem .55rem .45rem; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-lg); rotate: 3deg; }
+  .v-look i { height: 3.6rem; background: #10231f; }
+  .v-look i:nth-child(2) { background: #8ff0c8; }
+  .v-look i:nth-child(3) { background: #eef7f2; }
+  .v-look p { grid-column: 1 / -1; margin-top: .35rem; color: var(--ink-2); font-size: .8rem; font-weight: 500; }
+  .v-night { left: 37%; top: 1%; rotate: 2deg; scale: 1.18; }
+  .v-investor { left: 34%; top: 37%; rotate: -2deg; scale: 1.14; }
+  .v-call { right: 2%; top: 41%; rotate: 2deg; scale: 1.14; }
+  .v-board { left: 30%; bottom: 3%; rotate: -2deg; scale: 1.16; }
+  .v-voice { right: 4%; bottom: 3%; rotate: -2deg; scale: 1.16; }
+  .v-invoice { right: 5%; top: 63%; rotate: -1deg; scale: 1.06; }
+  .v-arjun { left: 1%; top: 57%; rotate: -1deg; scale: 1.06; transform-origin: left; }
+  .mi-visual .raw-date b { background: #cb2f34; }
+
+  /* Gentle Organizer: one step, and quiet. */
+  .mi-organizer { display: grid; place-content: center; justify-items: center; gap: 2.1rem; }
+  .mi-one { display: grid; justify-items: center; gap: .7rem; width: min(27rem, 100%); padding: 2.1rem 2rem 2.2rem; border-radius: 30px; text-align: center; box-shadow: 0 40px 90px -50px var(--glow), var(--shadow); }
+  .mi-one .mi-title { font-size: 2.4rem; }
+  .mi-one .mi-go { justify-self: center; margin-top: .6rem; }
+  .mi-soft { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .6rem; color: var(--muted); font-size: .92rem; }
+  .mi-soft span { padding: .4rem .95rem; border: 1px dashed var(--line-strong); border-radius: 999px; }
+
+  /* Panels stand up one after another. A scene's parts settle in when it opens. */
+  .mi-row:not([data-on]) .mi-mind { opacity: 0; }
+  [data-on] .mi-mind { animation: mi-stand .8s calc(var(--i) * 80ms) var(--ease) backwards; }
+  @keyframes mi-stand { from { opacity: 0; transform: translateY(2.5rem); } }
+  [data-on] [data-open] :is(.mi-start, .mi-page, .mi-one, .mi-win, .mi-margin > *, .mi-node, .mi-visual > div, .mi-soft) { animation: mi-settle .65s .35s var(--ease) backwards; }
+  [data-on] [data-open] :is(.mi-win:nth-of-type(2), .mi-margin > :nth-child(1), .mi-node:nth-of-type(n + 2), .mi-visual > :nth-child(3n + 2)) { animation-delay: .45s; }
+  [data-on] [data-open] :is(.mi-win:nth-of-type(3), .mi-margin > :nth-child(2), .mi-node:nth-of-type(n + 5), .mi-visual > :nth-child(3n), .mi-soft) { animation-delay: .55s; }
+  [data-on] [data-open] :is(.mi-win:nth-of-type(4), .mi-margin > :nth-child(3), .mi-node:nth-of-type(n + 8)) { animation-delay: .65s; }
+  @keyframes mi-settle { from { opacity: 0; transform: translateY(.9rem) scale(.97); } }
+
+  :root[data-motion='calm'] .mi-mind, :root[data-motion='calm'] .mi-mind * { animation-name: fade; }
+
+  @media (min-width: 900px) and (max-width: 1199px) { .mi-scene { zoom: .82; } .mi-quote { font-size: 1.9rem; } .mi-strip em { font-size: 1.35rem; } .mi-top { grid-template-columns: minmax(0, 1fr); } .mi-top .s-sub { justify-self: start; } .mi-row { height: 32rem; }
+    .v-page { width: 14rem; } .v-page p { font-size: 2.1rem; } .v-story { width: 14rem; } .v-night { left: 36%; scale: 1; } }
+
+  /* On a phone nothing folds: the five stand in a row, wider than the screen, and the next one shows at the edge. */
+  @media (max-width: 899px) {
+    .mi { padding-inline: 0; }
+    .mi-top { grid-template-columns: minmax(0, 1fr); padding: 0 clamp(1rem, 3vw, 2.5rem); }
+    .mi-top .s-sub { justify-self: start; }
+    .mi-row { container-type: normal; gap: .7rem; height: auto; padding: .3rem clamp(1rem, 3vw, 2.5rem) 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 clamp(1rem, 3vw, 2.5rem); scrollbar-width: none; }
+    .mi-row::-webkit-scrollbar { display: none; }
+    .mi-row:focus-visible { outline-offset: -3px; }
+    .mi-mind, .mi-mind[data-open] { flex: none; width: min(22rem, 84vw); border-radius: 22px; scroll-snap-align: start; }
+    .mi-body { position: relative; inset: auto; gap: 1rem; width: auto; height: 100%; padding: 1.2rem 1.15rem 1.25rem; }
+    .mi-quote { font-size: 1.7rem; }
+    .mi-scene { min-height: 23rem; }
+    .mi-title { font-size: 1.95rem; }
+    .mi-lightning, .mi-deep { grid-template-columns: minmax(0, 1fr); align-content: start; gap: .8rem; }
+    .mi-start { gap: .7rem; padding: 1.15rem; }
+    .mi-start li { padding: .5rem .8rem; font-size: 1.15rem; }
+    .mi-wins { align-content: start; gap: .45rem; }
+    .mi-wins .mi-label, .mi-win:last-child { display: none; }
+    .mi-win { min-height: 2.8rem; padding: .45rem .85rem; font-size: .9rem; }
+    .mi-page { gap: .75rem; padding: 1.3rem 1.2rem; }
+    .mi-read { font-size: 1.5rem; }
+    .mi-page .mi-text { font-size: .94rem; }
+    .mi-margin > :nth-child(-n + 2) { display: none; }
+    .mi-small { width: 100%; }
+    .mi-node { padding: .5rem .7rem; font-size: .82rem; }
+    .mi-node:not(.mi-root) { max-width: 60%; }
+    .mi-node.mi-root { left: 0 !important; max-width: none; padding: .45rem .65rem; translate: 0 -50%; font-size: .76rem; }
+    .mi-node.mi-next { font-size: .82rem; }
+    .mi-visual > div { zoom: .84; }
+    .v-page { width: 11rem; }
+    .v-page p { font-size: 1.95rem; }
+    .v-night { left: auto; right: 0; top: 1%; scale: 1; }
+    .v-story { right: 0; top: 31%; width: 11.5rem; }
+    .v-investor { left: 0; top: 50%; scale: 1; }
+    .v-call { right: 0; top: 67%; scale: 1; }
+    .v-arjun { left: auto; right: 1%; top: auto; bottom: 0; scale: 1; }
+    .v-look { bottom: 0; }
+    :is(.v-voice, .v-invoice, .v-board) { display: none; }
+    .mi-organizer { gap: 1.3rem; }
+    .mi-soft { gap: .4rem; font-size: .82rem; }
+    .mi-soft span { padding: .35rem .65rem; }
+    .mi-one { padding: 1.7rem 1.1rem 1.8rem; border-radius: 26px; }
+    .mi-one .mi-title { font-size: 1.95rem; }
+  }
+  @media (max-width: 374px) {
+    .mi-branching .mi-node { zoom: .86; }
+    .mi-visual > div { zoom: .7; }
+  }
+}

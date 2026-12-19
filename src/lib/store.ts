@@ -61,7 +61,7 @@ export const useStore = create<State>()(
       theme: null,
       motion: null,
       onboarded: false,
-      lastProject: 'aster',
+      lastProject: 'ledgerly',
       quiz: emptyQuiz(),
       draft: emptyDraft(),
       canvasGrid: true,
@@ -125,10 +125,13 @@ export const useStore = create<State>()(
       notify: (text, undo) => set({ toast: { id: Date.now(), text, undo } }),
       clearToast: () => set({ toast: null }),
       // Appearance choices are kept; only the sample work is restored.
-      resetDemo: () => set({ projects: seedProjects(), thoughts: seedThoughts(), mode: 'lightning', lastProject: 'aster', quiz: emptyQuiz(), draft: emptyDraft(), meetings: [] }),
+      resetDemo: () => set({ projects: seedProjects(), thoughts: seedThoughts(), mode: 'lightning', lastProject: 'ledgerly', quiz: emptyQuiz(), draft: emptyDraft(), meetings: [] }),
     }),
     {
       name: STORAGE_KEY,
+      // Version 1 replaced the demo projects with realistic ones; older saves start from the new demo.
+      version: 1,
+      migrate: (saved, version) => (version < 1 ? { ...(saved as object), projects: seedProjects(), thoughts: seedThoughts(), lastProject: 'ledgerly' } : saved) as State,
       partialize: ({ projects, thoughts, mode, theme, motion, onboarded, lastProject, canvasGrid, meetings }) =>
         ({ projects, thoughts, mode, theme, motion, onboarded, lastProject, canvasGrid, meetings }),
     },

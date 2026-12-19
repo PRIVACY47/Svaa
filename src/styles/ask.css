@@ -1,0 +1,102 @@
+/* Ask: one large answer, with threads to the real things it came from. */
+@layer components {
+  .ak { overflow: clip; padding: clamp(4rem, 8vw, 6.5rem) 0 clamp(3rem, 7vw, 6rem); }
+  .ak-head { display: grid; justify-items: center; gap: 1rem; padding: 0 clamp(1rem, 4vw, 2.5rem); text-align: center; }
+  .ak-head .s-sub { text-wrap: balance; }
+  .ak-asks { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .9rem; }
+  .ak-asks button { min-height: 2.75rem; padding: 0 1.15rem; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--glass); color: var(--ink-2); font-size: .95rem; font-weight: 500; cursor: pointer; transition: background var(--slow), color var(--slow), border-color var(--slow); }
+  .ak-asks button:hover { border-color: var(--muted); color: var(--ink); }
+  .ak-asks button[aria-pressed='true'] { border-color: transparent; background: var(--primary); color: var(--on-primary); }
+
+  .ak-stage { position: relative; width: min(86rem, 100%); height: 28.5rem; margin: 1.2rem auto 0; padding: 0 clamp(1rem, 3vw, 2.5rem); }
+  .ak-stage::before { content: ''; position: absolute; left: 50%; top: 50%; width: min(60rem, 90%); height: 24rem; translate: -50% -50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--thread-a) 12%, transparent), transparent); }
+  .ak-threads { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .ak-threads path { fill: none; stroke: url(#ak-thread); stroke-width: 2; stroke-linecap: round; transition: opacity .35s, stroke-width .35s; }
+  [data-one] .ak-threads path:not([data-lit]) { opacity: .18; }
+  .ak-threads path[data-lit] { stroke-width: 3; }
+
+  .ak-answer { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; pointer-events: none; }
+  .ak-answer p { color: var(--ink); font: 400 clamp(1.9rem, 2.75vw, 2.5rem)/1.5 var(--font-display); letter-spacing: -.012em; text-align: center; }
+  .ak-line { display: block; white-space: nowrap; }
+  .ak-line button { display: inline; padding: 0; border: 0; border-radius: 3px; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; cursor: pointer; pointer-events: auto;
+    background: linear-gradient(90deg, var(--thread-a), var(--thread-b)) 0 100% / 100% 2px no-repeat, linear-gradient(color-mix(in oklab, var(--thread-b) 17%, transparent), color-mix(in oklab, var(--thread-b) 17%, transparent)) 0 100% / 100% 0 no-repeat; transition: background-size .35s var(--ease); }
+  .ak-line button[data-lit] { background-size: 100% 2px, 100% 78%; }
+
+  .ak-thing { position: absolute; z-index: 2; width: max-content; cursor: pointer; transition: opacity .35s; }
+  .ak-look { transition: scale .5s var(--ease), rotate .5s var(--ease), translate .6s var(--ease); }
+  [data-one] .ak-thing:not([data-lit]) { opacity: .3; }
+  .ak-thing[data-lit] { z-index: 4; }
+  .ak-thing[data-lit] .ak-look { rotate: 0deg; scale: 1.06; }
+  .ak-thing[data-place='high'] { right: clamp(1rem, 5vw, 5rem); top: 1.2rem; }
+  .ak-thing[data-place='low'] { right: clamp(1rem, 3vw, 2.6rem); bottom: 1.6rem; }
+  .ak-thing[data-place='left'] { left: clamp(1rem, 3vw, 2.6rem); top: 0; bottom: 0; height: max-content; margin-block: auto; }
+  .ak-thing[data-place='high'] .ak-look { rotate: 2.5deg; }
+  .ak-thing[data-place='left'] .ak-look { rotate: -3deg; }
+  .ak-thing[data-place='low'] .ak-look { rotate: 3deg; }
+
+  /* It plays once when it comes into view, and again for each question. */
+  .ak-stage:not([data-on]) :is(.ak-line, .ak-thing, .ak-threads) { visibility: hidden; }
+  [data-on] .ak-line { animation: ak-say .7s calc(var(--i) * .22s) both; }
+  [data-on] .ak-line button { animation: ak-underline .5s calc(.45s + var(--i) * .22s) var(--ease) backwards; }
+  [data-on] .ak-line[data-place='left'] button { background-position: 100% 100%; }
+  [data-on] .ak-threads path { stroke-dasharray: 1; animation: ak-run .7s calc(.75s + var(--i) * .22s) var(--ease) both; }
+  [data-on] .ak-thing { animation: ak-arrive .7s calc(.95s + var(--i) * .22s) var(--ease) backwards; }
+  @keyframes ak-say { from { opacity: 0; clip-path: inset(0 100% -.3em 0); } to { opacity: 1; clip-path: inset(-.2em -1em -.3em -1em); } }
+  @keyframes ak-underline { from { background-size: 0 2px, 100% 0; } }
+  @keyframes ak-run { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes ak-arrive { from { opacity: 0; transform: translateY(1rem) scale(.94); } }
+
+  :root[data-motion='calm'] :is(.ak-line, .ak-line button, .ak-thing, .ak-threads path) { animation-name: fade; stroke-dasharray: none; }
+
+  /* ---------- The things themselves ---------- */
+  .ak-look { color: var(--ink); font-size: .98rem; line-height: 1.45; }
+  .ak-look > div { box-shadow: var(--shadow-lg); }
+  :root[data-theme='dark'] .ak-look > div { box-shadow: var(--shadow-lg), 0 0 50px -22px var(--glow); }
+  .ak-look mark { padding: .08em .12em; border-radius: 3px; background: #ffe27a; color: #2c2508; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  :root[data-theme='dark'] .ak-look mark { background: #6b5716; color: #fff3c4; }
+  .ak-meta { color: var(--muted); font-size: .8rem; }
+  .ak-strong { font-weight: 600; }
+  .ak-raw { zoom: 1.4; }
+  .ak-look > .ak-raw { box-shadow: none; }
+  .ak-sheet { width: 18rem; padding: 1.15rem 1.35rem 1.25rem; border: 1px solid var(--line-strong); border-radius: 4px 20px 4px 4px; background: var(--surface); }
+  .ak-sheet > .ak-meta + * { margin-top: .75rem; }
+  .ak-quote { font: 400 1.4rem/1.34 var(--font-display); text-wrap: balance; }
+  .ak-note { margin-top: .7rem; font-size: .92rem; font-weight: 500; }
+  .ak-rows, .ak-bars { display: grid; gap: .4rem; font-size: .92rem; font-weight: 500; }
+  .ak-rows li { display: grid; grid-template-columns: 4.2rem 1fr; }
+  .ak-rows li > :first-child { color: var(--muted); font-weight: 400; }
+  .ak-bars { gap: .6rem; }
+  .ak-bars li { display: grid; grid-template-columns: 1fr auto; row-gap: .3rem; }
+  .ak-bars i { grid-column: 1 / -1; height: .42rem; border-radius: 99px; background: var(--line-strong); }
+  .ak-bars li:first-child i { background: linear-gradient(90deg, var(--thread-a), var(--thread-b)); }
+  .ak-months { display: grid; grid-template-columns: repeat(6, 1fr); gap: .45rem; height: 4.9rem; color: var(--muted); font-size: .7rem; text-align: center; }
+  .ak-months li { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; }
+  .ak-months i { flex: 0 1 auto; margin-bottom: .2rem; border-radius: 4px 4px 2px 2px; background: linear-gradient(var(--thread-b), var(--thread-a)); }
+  .ak-months i[data-none] { border: 1.5px dashed var(--line-strong); background: none; }
+  .ak-dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: .35rem; }
+  .ak-dots i { aspect-ratio: 1; border: 1.5px dashed var(--muted); border-radius: 50%; }
+  .ak-dots i[data-done] { border: 0; background: linear-gradient(135deg, var(--thread-a), var(--thread-b)); }
+
+  @media (min-width: 1000px) and (max-width: 1239px) { .ak-look { zoom: .8; } }
+
+  /* On a phone the answer reads as a paragraph, and its sources wait in a hand of cards below. */
+  @media (max-width: 999px) {
+    .ak-asks { gap: .4rem; margin-inline: -.3rem; }
+    .ak-asks button { min-height: 2.6rem; padding: .5rem .72rem; font-size: .84rem; line-height: 1.3; text-wrap: balance; }
+    .ak-stage { display: grid; gap: 2.6rem; height: auto; margin-top: 1.9rem; }
+    .ak-answer { position: static; display: block; }
+    .ak-answer p { max-width: 34rem; margin: 0 auto; font-size: 1.72rem; line-height: 1.42; text-wrap: balance; }
+    .ak-line { display: inline; white-space: normal; }
+    .ak-things { position: relative; height: 20.5rem; }
+    .ak-thing:is([data-place='high'], [data-place='low'], [data-place='left']) { inset: 0; display: grid; place-items: center; width: auto; height: auto; margin: 0; pointer-events: none; }
+    .ak-look { pointer-events: auto; transition: scale .5s var(--ease), rotate .5s var(--ease), translate .5s var(--ease); }
+    .ak-thing[data-turn='0'] { z-index: 3; }
+    .ak-thing[data-turn='1'] { z-index: 2; }
+    .ak-thing[data-turn='1'] .ak-look { translate: 2.6rem -3.4rem; rotate: 7deg; scale: .86; }
+    .ak-thing[data-turn='2'] .ak-look { translate: -2.4rem 3.3rem; rotate: -6deg; scale: .86; }
+    [data-one] .ak-thing:not([data-lit]) { opacity: .78; }
+    .ak-thing[data-lit] .ak-look { rotate: -1deg; scale: 1; }
+    @keyframes ak-say { from { opacity: 0; } }
+  }
+  @media (max-width: 374px) { .ak-look { zoom: .88; } .ak-answer p { font-size: 1.55rem; } }
+}

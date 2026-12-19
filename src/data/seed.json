@@ -41,7 +41,7 @@
       ]
     },
     "organizer": {
-      "name": "Reluctant Organizer",
+      "name": "Gentle Organizer",
       "symbol": "▣",
       "line": "You can begin with the messy version. Svaa will help shape it.",
       "defaults": [
@@ -205,27 +205,27 @@
   ],
   "projects": [
     {
-      "id": "aster",
-      "title": "Aster Studio relaunch",
-      "description": "Bring the new positioning, visual identity, and launch story into one clear place.",
+      "id": "ledgerly",
+      "title": "Ledgerly launch",
       "category": "Client work",
       "color": "#e4eddf",
-      "symbol": "A",
+      "symbol": "L",
       "status": "In motion",
       "updated": "2 hours ago",
-      "summary": "The direction is settled: Aster will lead with thoughtful, practical brand strategy for small creative businesses. The first draft of the site story is underway. The remaining decision is which case study should lead the launch.",
-      "next": "Choose the lead case study and write its one-line outcome.",
+      "description": "Fractional CMO work: position and launch Ledgerly’s new automatic payment reminders.",
+      "summary": "Six customer calls point the same way: the pain is chasing late payments, not sending invoices. The launch will lead with that. The open question is the headline for the launch page, which Rohan wants to see by Friday.",
+      "next": "Pick the launch headline and write its one-line promise.",
       "stages": [
         {
-          "name": "Discover",
+          "name": "Research",
           "state": "Done"
         },
         {
-          "name": "Shape",
+          "name": "Position",
           "state": "In motion"
         },
         {
-          "name": "Design",
+          "name": "Create",
           "state": "Next"
         },
         {
@@ -235,27 +235,27 @@
       ],
       "steps": [
         {
-          "name": "Confirm the audience and offer",
-          "stage": "Discover",
+          "name": "Run six customer calls",
+          "stage": "Research",
           "done": true
         },
         {
-          "name": "Choose the lead case study",
-          "stage": "Shape",
+          "name": "Pick the launch headline",
+          "stage": "Position",
           "done": false
         },
         {
-          "name": "Draft the homepage story",
-          "stage": "Shape",
+          "name": "Draft the launch page",
+          "stage": "Position",
           "done": false
         },
         {
-          "name": "Review identity concepts with Maya",
-          "stage": "Design",
+          "name": "Review the video script with Rohan",
+          "stage": "Create",
           "done": false
         },
         {
-          "name": "Prepare launch checklist",
+          "name": "Prepare the launch-day checklist",
           "quickWin": true,
           "stage": "Launch",
           "done": false
@@ -266,16 +266,16 @@
           {
             "id": "a1",
             "type": "note",
-            "title": "What we heard",
-            "content": "Clients want a partner who makes complex positioning feel clear and grounded.",
+            "title": "What customers said",
+            "content": "“I don’t mind sending invoices. I hate chasing them.” Five of six calls said a version of this.",
             "x": 70,
             "y": 86
           },
           {
             "id": "a2",
             "type": "link",
-            "title": "Interview notes",
-            "content": "5 founder conversations · research folder",
+            "title": "Call recordings",
+            "content": "6 customer calls · shared drive",
             "x": 380,
             "y": 152
           },
@@ -283,15 +283,15 @@
             "id": "a3",
             "type": "idea",
             "title": "Emerging theme",
-            "content": "“Less noise. More signal.”",
+            "content": "“Get paid without the awkward follow-up.”",
             "x": 680,
             "y": 78
           },
           {
-            "id": "aster-positioning",
+            "id": "ledgerly-audience",
             "type": "decision",
             "title": "Audience and offer",
-            "content": "Lead with practical brand strategy for small creative businesses.",
+            "content": "Small agencies and freelancers who send 10 to 50 invoices a month.",
             "x": 170,
             "y": 316
           }
@@ -300,40 +300,40 @@
           {
             "id": "brief",
             "type": "note",
-            "title": "The studio brief",
-            "content": "Give independent founders a clearer way to tell their story. Lead with the change Aster makes for a client.",
+            "title": "Founder call, Tuesday",
+            "content": "Rohan wants the launch to feel calm, not salesy. Lead with reminders, not the whole product.",
             "x": 48,
             "y": 82
           },
           {
             "id": "identity",
             "type": "specimen",
-            "title": "Identity study",
-            "content": "Direction 02 · Forest & paper",
+            "title": "Launch page look",
+            "content": "Direction B · Ink and mint",
             "x": 366,
             "y": 38
           },
           {
             "id": "decision",
             "type": "idea",
-            "title": "Which story leads?",
-            "content": "The Field Supply case study shows the clearest before and after. Ask Maya for the original brief.",
+            "title": "Which headline leads?",
+            "content": "“Get paid on time” beat “Invoicing made simple” with four of six customers. Check with Rohan before Friday.",
             "x": 693,
             "y": 100
           },
           {
             "id": "narrative",
             "type": "list",
-            "title": "Homepage story",
-            "content": "Introduce the studio\nShow the change\nInvite a conversation",
+            "title": "Launch page",
+            "content": "Headline and promise\nCustomer quote\nPricing and FAQ",
             "x": 145,
             "y": 304
           },
           {
             "id": "reference",
             "type": "file",
-            "title": "Identity explorations.pdf",
-            "content": "Maya’s three directions for the relaunch.",
+            "title": "competitor-pages.pdf",
+            "content": "Four competitors’ pricing and launch pages, with notes.",
             "x": 540,
             "y": 331
           }
@@ -342,15 +342,15 @@
           {
             "id": "a8",
             "type": "note",
-            "title": "Visual direction",
-            "content": "Editorial warmth, confident type, thoughtful breathing room.",
+            "title": "Launch video",
+            "content": "60 seconds. One freelancer, one late invoice, one calm reminder.",
             "x": 90,
             "y": 90
           },
           {
             "id": "a9",
             "type": "file",
-            "title": "Moodboard.jpg",
+            "title": "storyboard-v2.jpg",
             "content": "Image reference · 4.2 MB",
             "x": 420,
             "y": 175
@@ -360,8 +360,8 @@
           {
             "id": "a10",
             "type": "list",
-            "title": "Launch materials",
-            "content": "Website\nAnnouncement\nCase study\nNewsletter",
+            "title": "Launch day",
+            "content": "Email to customers\nLinkedIn post from Rohan\nProduct Hunt page\nSupport team briefing",
             "x": 110,
             "y": 100
           }
@@ -369,33 +369,33 @@
       },
       "files": [
         [
-          "Identity explorations.pdf",
+          "competitor-pages.pdf",
           "PDF · 5.8 MB",
-          "Maya · 18 Nov"
+          "You · 9 Dec"
         ],
         [
-          "Interview synthesis.docx",
+          "customer-calls-summary.docx",
           "Document · 1.4 MB",
-          "You · 15 Nov"
+          "You · 5 Dec"
         ],
         [
-          "Reference board.jpg",
-          "Image · 3.2 MB",
-          "Maya · 12 Nov"
+          "brand-guidelines.pdf",
+          "PDF · 3.2 MB",
+          "Rohan · 2 Dec"
         ]
       ],
       "activity": [
         [
-          "Maya added identity explorations",
+          "Rohan shared the brand guidelines",
           "2 hours ago"
         ],
         [
-          "You updated the homepage narrative",
+          "You updated the launch page outline",
           "Yesterday"
         ],
         [
-          "Svaa summarized interview notes",
-          "19 Nov"
+          "Svaa summarized six customer calls",
+          "5 Dec"
         ]
       ],
       "relationships": {
@@ -420,59 +420,59 @@
       }
     },
     {
-      "id": "svaa",
-      "title": "Svaa beta launch",
-      "description": "A calmer launch plan built from user conversations, product proof, and a clear story.",
-      "category": "Product",
+      "id": "tedx",
+      "title": "TEDx talk",
+      "category": "Speaking",
       "color": "#eee6d4",
-      "symbol": "S",
+      "symbol": "T",
       "status": "In motion",
       "updated": "Yesterday",
-      "summary": "The beta launch story focuses on the moment of returning to scattered work. Product proof should show Quick Capture, the stage canvas, and project-aware guidance in one short walkthrough. Founder review is still open.",
-      "next": "Review the 30-second product walkthrough with the team.",
+      "description": "A 15-minute talk on why work doesn’t move in straight lines. No product pitch, one idea worth sharing.",
+      "summary": "The idea is set: we blame ourselves for messy work when our tools were built for straight lines. The outline has three beats. The opening two minutes are still unwritten, and the organizers want the outline by Friday.",
+      "next": "Write the opening two minutes, then send the outline to the organizers.",
       "stages": [
         {
-          "name": "Listen",
+          "name": "Idea",
           "state": "Done"
         },
         {
-          "name": "Position",
-          "state": "Done"
-        },
-        {
-          "name": "Show",
+          "name": "Outline",
           "state": "In motion"
         },
         {
-          "name": "Invite",
+          "name": "Rehearse",
           "state": "Next"
+        },
+        {
+          "name": "Deliver",
+          "state": "Later"
         }
       ],
       "steps": [
         {
-          "name": "Synthesize alpha conversations",
-          "stage": "Listen",
+          "name": "Choose the one idea",
+          "stage": "Idea",
           "done": true
         },
         {
-          "name": "Set the one-line promise",
-          "stage": "Position",
+          "name": "Collect three real stories",
+          "stage": "Idea",
           "done": true
         },
         {
-          "name": "Storyboard the walkthrough",
-          "stage": "Show",
+          "name": "Write the opening two minutes",
+          "stage": "Outline",
           "done": false
         },
         {
-          "name": "Review the demo with founders",
+          "name": "Send the outline to the organizers",
           "quickWin": true,
-          "stage": "Show",
+          "stage": "Outline",
           "done": false
         },
         {
-          "name": "Prepare early access invitation",
-          "stage": "Invite",
+          "name": "Rehearse with a timer, three times",
+          "stage": "Rehearse",
           "done": false
         }
       ],
@@ -481,44 +481,26 @@
           {
             "id": "s1",
             "type": "note",
-            "title": "What people said",
-            "content": "“The hardest part is returning when the context has gone cold.”",
+            "title": "The one idea",
+            "content": "We blame ourselves for messy work. Our tools were built for straight lines.",
             "x": 90,
             "y": 105
           },
           {
             "id": "s2",
             "type": "file",
-            "title": "Alpha interview notes.docx",
-            "content": "12 conversations · 20 Nov",
+            "title": "organizer-brief.pdf",
+            "content": "15 minutes · no product pitch · 3 Dec",
             "x": 430,
             "y": 200
           }
         ],
         "1": [
           {
-            "id": "s3",
-            "type": "idea",
-            "title": "The promise",
-            "content": "Start messy. Keep the thread. Return with clarity.",
-            "x": 95,
-            "y": 95
-          },
-          {
-            "id": "s4",
-            "type": "link",
-            "title": "Positioning notes",
-            "content": "Audience, alternatives, difference",
-            "x": 455,
-            "y": 190
-          }
-        ],
-        "2": [
-          {
             "id": "s5",
             "type": "list",
-            "title": "Walkthrough beats",
-            "content": "Capture a thought\nShape a project\nWork on canvas\nAsk what is next",
+            "title": "Three beats",
+            "content": "We blame ourselves\nWork moves in loops\nBuild spaces that fit",
             "x": 65,
             "y": 95
           },
@@ -526,7 +508,7 @@
             "id": "s6",
             "type": "note",
             "title": "Opening line",
-            "content": "Your best work rarely starts clean.",
+            "content": "“At 1 AM I had an idea. Three weeks later it saved a client launch.”",
             "x": 370,
             "y": 78
           },
@@ -534,17 +516,27 @@
             "id": "s7",
             "type": "idea",
             "title": "One question",
-            "content": "Can the story make re-entry feel tangible in 30 seconds?",
+            "content": "Slides or no slides for the first two minutes?",
             "x": 675,
             "y": 185
+          }
+        ],
+        "2": [
+          {
+            "id": "s3",
+            "type": "file",
+            "title": "rehearsal-1.m4a",
+            "content": "Voice memo · 15 min 40 s · 40 seconds over",
+            "x": 95,
+            "y": 95
           }
         ],
         "3": [
           {
             "id": "s8",
             "type": "list",
-            "title": "Invitation",
-            "content": "Founder note\nDemo clip\nEarly access page",
+            "title": "On the day",
+            "content": "Clicker and backup slides\nWater on stage\nArrive 90 minutes early",
             "x": 95,
             "y": 110
           }
@@ -552,133 +544,187 @@
       },
       "files": [
         [
-          "Walkthrough outline.docx",
-          "Document · 850 KB",
-          "You · Yesterday"
+          "organizer-brief.pdf",
+          "PDF · 850 KB",
+          "Organizers · 3 Dec"
         ],
         [
-          "Alpha interview notes.docx",
-          "Document · 2.1 MB",
-          "Team · 20 Nov"
+          "talk-outline-v2.docx",
+          "Document · 210 KB",
+          "You · Yesterday"
         ]
       ],
       "activity": [
         [
-          "You refined the walkthrough story",
+          "You rewrote the three beats",
           "Yesterday"
         ],
         [
-          "Shivangi left a note on positioning",
-          "21 Nov"
+          "The organizers sent the speaker brief",
+          "3 Dec"
         ],
         [
-          "12 alpha calls were summarized",
-          "20 Nov"
+          "You created this project",
+          "28 Nov"
         ]
       ]
     },
     {
-      "id": "fieldnotes",
-      "title": "Fieldnotes newsletter",
-      "description": "An ongoing editorial space for essays about creative work, attention, and building in public.",
-      "category": "Writing",
+      "id": "credits",
+      "title": "AI credit limits",
+      "category": "Engineering",
       "color": "#e8e2ee",
-      "symbol": "F",
-      "status": "Exploring",
-      "updated": "3 days ago",
-      "summary": "Three essay threads are developing. The strongest is about why returning to a project is harder than starting it. Notes and references have been captured; the next step is to choose one angle for the first draft.",
-      "next": "Choose one angle for the next essay and write a rough opening.",
+      "symbol": "C",
+      "status": "In motion",
+      "updated": "3 hours ago",
+      "description": "Developer work on our own app: cap AI usage per workspace before more alpha testers join.",
+      "summary": "Over 100 alpha testers joined in the first week, and nothing capped AI use, so costs ran far past the budget. The plan: count usage per workspace, warn at 80 percent, stop at 100, reset monthly. Counting is done. The warning is next.",
+      "next": "Show how many credits are left in the Svaa AI bar.",
       "stages": [
         {
-          "name": "Collect",
+          "name": "Investigate",
+          "state": "Done"
+        },
+        {
+          "name": "Design",
+          "state": "Done"
+        },
+        {
+          "name": "Build",
           "state": "In motion"
         },
         {
-          "name": "Connect",
-          "state": "Next"
-        },
-        {
-          "name": "Draft",
-          "state": "Later"
-        },
-        {
-          "name": "Publish",
+          "name": "Release",
           "state": "Later"
         }
       ],
       "steps": [
         {
-          "name": "Collect return-to-work examples",
+          "name": "Find where the AI spend went",
+          "stage": "Investigate",
+          "done": true
+        },
+        {
+          "name": "Agree the limits",
+          "stage": "Design",
+          "done": true
+        },
+        {
+          "name": "Show credits left in the AI bar",
+          "stage": "Build",
+          "done": false
+        },
+        {
+          "name": "Add a usage alert at 80%",
           "quickWin": true,
-          "stage": "Collect",
+          "stage": "Build",
           "done": false
         },
         {
-          "name": "Choose the central angle",
-          "stage": "Connect",
-          "done": false
-        },
-        {
-          "name": "Write a rough opening",
-          "stage": "Draft",
+          "name": "Write the release note",
+          "stage": "Release",
           "done": false
         }
       ],
       "nodes": {
         "0": [
           {
-            "id": "f1",
-            "type": "idea",
-            "title": "The return gap",
-            "content": "Starting is exciting. Returning requires rebuilding the story.",
+            "id": "c1",
+            "type": "note",
+            "title": "What happened",
+            "content": "100+ testers joined in 7 days. Nothing capped AI use, so a few heavy workspaces used most of the budget.",
             "x": 90,
             "y": 85
           },
           {
-            "id": "f2",
-            "type": "note",
-            "title": "Reader question",
-            "content": "What makes an unfinished piece of work feel safe to revisit?",
+            "id": "c2",
+            "type": "file",
+            "title": "usage-export.csv",
+            "content": "AI spend by workspace · 7 days",
             "x": 435,
             "y": 145
-          },
-          {
-            "id": "f3",
-            "type": "link",
-            "title": "Saved essay",
-            "content": "On the cost of context switching",
-            "x": 690,
-            "y": 305
           }
         ],
         "1": [
           {
-            "id": "f4",
-            "type": "list",
-            "title": "Possible angles",
-            "content": "The return gap\nThoughts before tasks\nA gentler project system",
+            "id": "c3",
+            "type": "decision",
+            "title": "The limits",
+            "content": "Warn at 80%, stop at 100%, reset on the 1st of each month.",
             "x": 120,
             "y": 105
+          },
+          {
+            "id": "c4",
+            "type": "link",
+            "title": "Pricing notes",
+            "content": "Credits per plan · draft",
+            "x": 455,
+            "y": 190
           }
         ],
-        "2": [],
-        "3": []
+        "2": [
+          {
+            "id": "c5",
+            "type": "list",
+            "title": "Build list",
+            "content": "Count tokens per request\nStore usage per workspace\nShow credits left in the AI bar\nEmail at 80%",
+            "x": 65,
+            "y": 95,
+            "ticks": { "0": true, "1": true }
+          },
+          {
+            "id": "c6",
+            "type": "idea",
+            "title": "Bug spotted",
+            "content": "Long answers stop mid-sentence. Check the max token setting before release.",
+            "x": 400,
+            "y": 70
+          },
+          {
+            "id": "c7",
+            "type": "note",
+            "title": "Edge case",
+            "content": "If the limit hits while an answer is streaming, let it finish, then stop.",
+            "x": 675,
+            "y": 215
+          }
+        ],
+        "3": [
+          {
+            "id": "c8",
+            "type": "list",
+            "title": "Release",
+            "content": "Release note\nIn-app banner\nEmail the heaviest users first",
+            "x": 95,
+            "y": 110
+          }
+        ]
       },
       "files": [
         [
-          "Reader notes.md",
+          "usage-export.csv",
+          "Spreadsheet · 96 KB",
+          "Arjun · 5 Dec"
+        ],
+        [
+          "limits-spec.md",
           "Text · 12 KB",
-          "You · 19 Nov"
+          "Arjun · 7 Dec"
         ]
       ],
       "activity": [
         [
-          "You saved a reader question",
-          "3 days ago"
+          "Arjun merged token counting",
+          "3 hours ago"
         ],
         [
-          "You created this project",
-          "10 Nov"
+          "You agreed the limits with Arjun",
+          "7 Dec"
+        ],
+        [
+          "Arjun exported a week of AI usage",
+          "5 Dec"
         ]
       ]
     }
@@ -686,30 +732,30 @@
   "thoughts": [
     {
       "id": "t1",
-      "text": "What if onboarding asked “what helps you return to work?” before asking about goals?",
-      "tag": "Product idea",
+      "text": "Rohan on the call: “Nobody hates invoicing. They hate chasing.” That line could open the launch video.",
+      "tag": "Client work",
       "date": "Today, 10:42",
       "moved": false
     },
     {
       "id": "t2",
-      "text": "A short essay about the moment a half-finished project becomes hard to reopen. The context is there, but the emotional doorway is missing.",
-      "tag": "Writing",
+      "text": "LinkedIn post: the week we forgot to cap AI credits, and what it taught us about opening early.",
+      "tag": "LinkedIn post",
       "date": "Yesterday",
       "moved": false
     },
     {
       "id": "t3",
-      "text": "Aster case study could lead with the before-and-after positioning statement rather than a gallery of visuals.",
-      "tag": "Client work",
-      "date": "19 Nov",
+      "text": "TEDx opening: ask the room to draw their week as a line. Most people will draw a scribble.",
+      "tag": "Talk",
+      "date": "9 Dec",
       "moved": false
     },
     {
       "id": "t4",
-      "text": "Use the phrase “your work is still here” for re-entry. It feels like reassurance without turning into a reminder.",
-      "tag": "Copy",
-      "date": "18 Nov",
+      "text": "Show credits left before someone runs out, not after. A small meter in the AI bar?",
+      "tag": "Product idea",
+      "date": "8 Dec",
       "moved": false
     }
   ]

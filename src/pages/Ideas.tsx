@@ -1,101 +1,104 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { CaptureBox } from '../components/Capture';
 import { PlaceIdea } from '../components/HomeDialogs';
+import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
 import { useMotionLevel } from '../lib/appearance';
 import { useStore } from '../lib/store';
+import type { Thought } from '../lib/types';
 
-const VOICE_SAMPLE = 'Voice thought: a new direction for the project, captured while moving between meetings.';
+type Filter = 'Inbox' | 'Linked' | 'All';
 
-function VoiceNote({ onSave }: { onSave: (tag: string) => void }) {
-  const [recording, setRecording] = useState(false);
-  const [recorded, setRecorded] = useState(false);
-  const [tag, setTag] = useState('Loose idea');
+/** A simulated weekly look back: the ideas, grouped by label, with the ones still waiting first. */
+function Review({ thoughts, onPlace }: { thoughts: Thought[]; onPlace: (id: string) => void }) {
+  const projects = useStore((s) => s.projects);
+  const groups = [...new Set(thoughts.map((t) => t.tag))].map((tag) => ({ tag, items: thoughts.filter((t) => t.tag === tag) }));
+  const waiting = thoughts.filter((t) => !t.moved).length;
   return (
-    <div className="grid gap-4">
-      <div className={`wave ${recording ? 'wave-on' : ''}`} aria-hidden="true">
-        {Array.from({ length: 24 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 8) * 0.09}s` }} />)}
+    <div className="grid gap-5">
+      <div className="ai-answer">
+        <span className="ai-badge" aria-hidden="true"><Icon name="sparkles" size={14} /></span>
+        <p>You saved <strong>{thoughts.length} ideas</strong> across {groups.length} themes. <strong>{waiting}</strong> are still waiting for a home.
+          {groups.length > 0 && <> Most of your thinking went to <strong>{[...groups].sort((a, b) => b.items.length - a.items.length)[0].tag.toLowerCase()}</strong>.</>}</p>
       </div>
-      <p className="m-0 text-center" role="status">
-        {recording ? 'Recording a demo thought…' : recorded ? 'Sample voice note ready to save.' : 'Voice is simulated. Your microphone is not used.'}
-      </p>
-      <button type="button" className="btn justify-self-center" onClick={() => { if (recording) setRecorded(true); setRecording(!recording); }}>
-        {recording ? 'Stop recording' : 'Start recording'}
-      </button>
-      <label className="grid gap-1 font-semibold">Label (optional)
-        <select className="field" value={tag} onChange={(e) => setTag(e.target.value)}>
-          {['Loose idea', 'Product idea', 'Writing', 'Client work', 'Copy'].map((t) => <option key={t}>{t}</option>)}
-        </select>
-      </label>
-      <button type="button" className="btn btn-primary justify-self-end" disabled={!recorded || recording} onClick={() => onSave(tag)}>Save idea</button>
+      {groups.map(({ tag, items }) => (
+        <section key={tag}>
+          <h3 className="eyebrow mb-2">{tag} · {items.length}</h3>
+          <ul className="grid gap-2 p-0">
+            {items.map((t) => {
+              const project = projects.find((p) => p.id === t.project);
+              return (
+                <li key={t.id} className="list-none rounded-xl border border-line p-3">
+                  <p className="text-sm">{t.text}</p>
+                  <p className="mt-2 text-xs text-muted">
+                    {t.moved && project ? <>In {project.title}</> : <button type="button" className="link" onClick={() => onPlace(t.id)}>Give it a home</button>}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      <p className="text-xs text-muted">Svaa AI is simulated in this demo. The review is built from your saved ideas.</p>
     </div>
   );
 }
 
-type Filter = 'Inbox' | 'Linked' | 'All';
-
 export function Ideas() {
   const thoughts = useStore((s) => s.thoughts);
   const projects = useStore((s) => s.projects);
-  const { addThought, notify } = useStore.getState();
   const level = useMotionLevel();
-  const [text, setText] = useState('');
   const [filter, setFilter] = useState<Filter>('Inbox');
   const [placing, setPlacing] = useState<string | null>(null);
-  const [voice, setVoice] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const visible = thoughts.filter((t) => filter === 'All' || (filter === 'Linked' ? t.moved : !t.moved));
-
-  const save = (value: string, tag: string) => {
-    addThought(value, tag);
-    setFilter('Inbox');
-    notify('Idea saved');
-  };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!text.trim()) return;
-    save(text.trim(), 'Idea');
-    setText('');
-  };
+  const counts = { Inbox: thoughts.filter((t) => !t.moved).length, Linked: thoughts.filter((t) => t.moved).length, All: thoughts.length };
 
   return (
     <>
-      <p className="eyebrow m-0">A place for the unfinished</p>
-      <h1 className="mt-3 mb-6">Your <span className="aurora-text">ideas</span></h1>
-
-      <form onSubmit={submit} className="card card-glow mb-6 grid gap-3 p-6">
-        <label className="grid gap-2 font-semibold">What’s on your mind?
-          <textarea className="field" rows={3} required placeholder="A thought, a link, a line you want to keep…" value={text} onChange={(e) => setText(e.target.value)} />
-        </label>
-        <div className="flex flex-wrap justify-between gap-3">
-          <button type="button" className="btn" onClick={() => setVoice(true)}>Voice note</button>
-          <button type="submit" className="btn btn-primary">Save idea</button>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow">A place for the unfinished</p>
+          <h1 className="mt-2">Ideas</h1>
+          <p className="sub">Say it or type it. Nothing here needs a project, a folder or a category yet.</p>
         </div>
-      </form>
+        <button type="button" className="btn" onClick={() => setReviewing(true)}><Icon name="sparkles" size={16} /> Review my week</button>
+      </header>
 
-      <div className="segmented mb-4" role="group" aria-label="Show ideas">
-        {(['Inbox', 'Linked', 'All'] as const).map((name) => (
-          <button key={name} aria-pressed={filter === name} data-state={filter === name ? 'on' : 'off'} onClick={() => setFilter(name)}>{name}</button>
-        ))}
+      <CaptureBox size="lg" onSaved={() => setFilter('Inbox')} />
+
+      <div className="section-head mt-10">
+        <div className="tabs" role="group" aria-label="Show ideas">
+          {(['Inbox', 'Linked', 'All'] as const).map((name) => (
+            <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}>
+              {name} <span className="text-xs text-muted">{counts[name]}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <p className="sr-only" role="status">{visible.length} ideas shown</p>
 
-      <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2" aria-label="Ideas">
+      <ul className="idea-grid" aria-label="Ideas">
         <AnimatePresence initial={false} mode="popLayout">
           {visible.map((t) => {
             const project = projects.find((p) => p.id === t.project);
             return (
-              <motion.li key={t.id} layout={level === 'full'} className="card flex flex-col gap-3 p-5"
-                initial={level === 'off' ? false : { opacity: 0, y: level === 'full' ? -40 : 0, scale: level === 'full' ? 0.94 : 1 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: level === 'full' ? 0.9 : 1 }}>
-                <p className="eyebrow m-0">{t.date} · {t.tag}</p>
-                <p className="m-0 flex-1">{t.text}</p>
+              <motion.li key={t.id} layout={level === 'full'} className="idea"
+                initial={level === 'off' ? false : { opacity: 0, y: level === 'full' ? -8 : 0 }}
+                animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="tag">{t.tag}</span>
+                  <span className="text-xs text-muted">{t.date}</span>
+                </div>
+                <p className="idea-text">{t.text}</p>
                 {t.moved && project
-                  ? <Link className="btn self-start" to={`/project/${project.id}/canvas?card=${t.card}`}>Open in {project.title} ↗</Link>
+                  ? <Link className="link text-sm" to={`/project/${project.id}/canvas?card=${t.card}`}>Open in {project.title} →</Link>
                   : (
-                    <div className="flex flex-wrap gap-2">
-                      <button className="btn" data-idea={t.id} onClick={() => setPlacing(t.id)}>Add to canvas</button>
-                      <Link className="btn" to={`/new?idea=${t.id}`}>Shape a project</Link>
+                    <div className="idea-actions">
+                      <button type="button" className="btn btn-sm" onClick={() => setPlacing(t.id)}>Add to a canvas</button>
+                      <Link className="btn btn-ghost btn-sm" to={`/new?idea=${t.id}`}>Start a project</Link>
                     </div>
                   )}
               </motion.li>
@@ -103,11 +106,11 @@ export function Ideas() {
           })}
         </AnimatePresence>
       </ul>
-      {!visible.length && <p className="text-muted">No ideas here yet.</p>}
+      {!visible.length && <p className="empty mt-2">{filter === 'Inbox' ? 'Your inbox is clear. A good feeling.' : 'No ideas here yet.'}</p>}
 
       <PlaceIdea thoughtId={placing} onClose={() => setPlacing(null)} />
-      <Modal open={voice} onClose={() => setVoice(false)} title="Voice note" description="A simulated recording">
-        <VoiceNote onSave={(tag) => { save(VOICE_SAMPLE, tag); setVoice(false); }} />
+      <Modal open={reviewing} onClose={() => setReviewing(false)} title="Your week in ideas" description="A gentle look back, grouped by theme" variant="side">
+        <Review thoughts={thoughts} onPlace={(id) => { setReviewing(false); setPlacing(id); }} />
       </Modal>
     </>
   );

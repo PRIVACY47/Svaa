@@ -1,0 +1,73 @@
+/* Pricing: three plans, then only what changes between free and paid. */
+@layer components {
+  .page-head:has(+ .pr-plans) { padding-bottom: clamp(2.25rem, 4.5vw, 3.25rem); }
+  .page-head:has(+ .pr-plans) > * { width: 100%; }
+  .pr-plans { padding-top: 0; }
+
+  /* The cards share their rows, so prices, buttons and lists line up across all three. */
+  .pr-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(5, auto) 1fr; column-gap: 1rem; }
+  .pr-card { display: grid; grid-row: span 6; grid-template-rows: subgrid; padding: 1.75rem; }
+  .pr-card article { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
+  .pr-card-on { border-color: color-mix(in oklab, var(--thread-b) 45%, var(--glass-line)); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ink) 7%, transparent), 0 0 70px -24px var(--glow), var(--shadow-lg); }
+  .pr-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .6rem; }
+  .pr-top h2 { color: var(--ink); font: 400 1.75rem/1.1 var(--font-display); }
+  .pr-badge { padding: .28rem .65rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .72rem; font-weight: 600; white-space: nowrap; }
+
+  .pr-meter { width: 11rem; height: 2.4rem; margin-top: 1.1rem; overflow: visible; }
+  .pr-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s cubic-bezier(.45, 0, .2, 1) .2s; }
+  .pr-rest { fill: none; stroke: var(--line-strong, var(--line)); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+  .pr-node { fill: var(--sheet); stroke: var(--thread-b); stroke-width: 2; opacity: 0; transition: opacity .3s 1s; }
+  [data-on] .pr-line { stroke-dashoffset: 0; }
+  [data-on] .pr-node { opacity: 1; }
+
+  .pr-for { margin-top: .75rem; color: var(--muted); font-size: .9rem; line-height: 1.5; text-wrap: pretty; }
+  .pr-for strong { display: block; margin-bottom: .15rem; color: var(--ink); font-size: 1rem; font-weight: 600; }
+  .pr-price { margin-top: 1.5rem; color: var(--ink-2); font-size: .95rem; }
+  .pr-price b { margin-right: .2rem; color: var(--ink); font: 400 3.3rem/1 var(--font-display); letter-spacing: -.02em; }
+  .pr-price span { display: block; margin-top: .4rem; color: var(--accent-ink); font-size: .875rem; font-weight: 500; }
+  .pr-card .btn { align-self: start; width: 100%; margin-top: 1.25rem; }
+  .pr-list { margin-top: 1.5rem; padding-top: 1.35rem; border-top: 1px solid var(--line); font-size: .9rem; }
+  .pr-list p { margin-bottom: .85rem; color: var(--ink); font-weight: 600; }
+  .pr-list ul { display: grid; gap: .7rem; margin: 0; padding: 0; color: var(--ink-2); list-style: none; }
+  .pr-list li { display: flex; align-items: flex-start; gap: .6rem; line-height: 1.45; }
+  .pr-list svg { flex: none; margin-top: .12rem; color: var(--accent-ink); }
+
+  /* What changes: the free limit, a thread, and where it goes on Pro. */
+  .pr-cols, .pr-changes li { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem minmax(3rem, 7rem) 9.5rem; align-items: center; column-gap: 1.1rem; width: min(64rem, 100%); margin: 0 auto; }
+  .pr-cols { padding-bottom: .9rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
+  .pr-cols span:first-child { grid-column: 2; text-align: right; }
+  .pr-cols span:last-child { grid-column: 4; color: var(--accent-ink); }
+  .pr-changes { margin: 0; padding: 0; list-style: none; }
+  .pr-changes li { padding: 1.3rem 0; border-top: 1px solid var(--line); }
+  .pr-what h3 { color: var(--ink); font-size: 1rem; font-weight: 600; }
+  .pr-what p { margin-top: .2rem; color: var(--muted); font-size: .9rem; line-height: 1.5; text-wrap: pretty; }
+  .pr-from, .pr-to { font: 400 1.35rem/1.15 var(--font-display); white-space: nowrap; }
+  .pr-from { color: var(--muted); text-align: right; }
+  .pr-to { color: var(--ink); }
+  .pr-thread { position: relative; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--line-strong, var(--line)), var(--thread-a) 45%, var(--thread-b)); }
+  .pr-thread::after { content: ''; position: absolute; top: 50%; right: -1px; width: 9px; height: 9px; translate: 0 -50%; border: 2px solid var(--thread-b); border-radius: 50%; background: var(--bg); }
+
+  /* Plays once: each limit opens up, one row after another. */
+  .pr-changes:not([data-on]) :is(.pr-thread, .pr-to) { opacity: 0; }
+  [data-on] .pr-thread { animation: pr-open .7s calc(.1s + var(--i) * .12s) var(--ease) backwards; }
+  [data-on] .pr-to { animation: pr-land .5s calc(.55s + var(--i) * .12s) var(--ease) backwards; }
+  @keyframes pr-open { from { clip-path: inset(-8px 100% -8px 0); } to { clip-path: inset(-8px -8px -8px 0); } }
+  @keyframes pr-land { from { opacity: 0; transform: translateX(-.6rem); } }
+  :root[data-motion='calm'] :is(.pr-thread, .pr-to) { animation-name: fade; animation-delay: 0s; }
+
+  @media (min-width: 900px) and (max-width: 1099px) { .pr-card { padding: 1.4rem; } .pr-top h2 { font-size: 1.5rem; } .pr-badge { padding: .24rem .5rem; font-size: .66rem; } }
+  @media (max-width: 899px) {
+    .pr-cards { grid-template-columns: minmax(0, 32rem); grid-template-rows: none; justify-content: center; row-gap: 1rem; }
+    .pr-card, .pr-card article { display: block; grid-row: auto; }
+    .pr-meter { display: block; }
+  }
+  /* On a phone the two values sit on one line under what they are about. */
+  @media (max-width: 719px) {
+    .pr-cols, .pr-changes li { grid-template-columns: auto minmax(2rem, 1fr) auto; column-gap: .8rem; }
+    .pr-cols span:first-child { grid-column: 1; text-align: left; }
+    .pr-cols span:last-child { grid-column: 3; }
+    .pr-what { grid-column: 1 / -1; margin-bottom: .75rem; }
+    .pr-from { text-align: left; }
+  }
+  @media (max-width: 359px) { .pr-from, .pr-to { font-size: 1.2rem; } }
+}

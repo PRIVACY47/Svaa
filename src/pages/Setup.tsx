@@ -2,10 +2,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import { RadioGroup } from 'radix-ui';
 import { useCallback, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { MotionToggle } from '../components/MotionToggle';
-import { Preview } from '../components/Preview';
+import { Icon } from '../components/Icon';
+import { StyleSketch } from '../components/StyleSketch';
 import { ThemeSwitch } from '../components/ThemeSwitch';
-import { LogoMark, Thread } from '../components/Thread';
+import { LogoMark } from '../components/Thread';
 import { useMotionLevel } from '../lib/appearance';
 import { rankedStyle } from '../lib/scoring';
 import { archetypes, questions } from '../lib/seed';
@@ -16,7 +16,6 @@ export function Setup() {
   const level = useMotionLevel();
   const navigate = useNavigate();
   const { index, answers, result } = useStore((s) => s.quiz);
-  const projects = useStore((s) => s.projects);
   const { setQuiz, setMode, finishOnboarding, notify } = useStore.getState();
   const direction = useRef(1);
   // Focus the new heading after a step change, but not on first load.
@@ -25,7 +24,7 @@ export function Setup() {
     if (node && moved.current) node.focus({ preventScroll: true });
   }, []);
 
-  useEffect(() => { document.title = 'Work style setup · Svaa'; }, []);
+  useEffect(() => { document.title = 'Work style · Svaa'; }, []);
 
   const [prompt, options, styles] = questions[index];
   const selected = answers[index];
@@ -55,100 +54,97 @@ export function Setup() {
     if (!result) return;
     setMode(result);
     finishOnboarding();
-    notify('Your workspace is ready. Start with one thought or one project.');
+    notify('Your workspace is ready');
     navigate('/home');
   };
 
-  const slide = level === 'full' ? 70 : 0;
-  const duration = level === 'off' ? 0 : level === 'calm' ? 0.12 : 0.24;
+  const shift = level === 'full' ? 24 : 0;
+  const duration = level === 'off' ? 0 : 0.22;
+  const percent = result ? 100 : Math.round((index / questions.length) * 100);
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-6xl px-4 pb-16 md:px-10">
-      <header className="flex flex-wrap items-center justify-between gap-3 py-5">
-        <Link to="/" className="brand" aria-label="Svaa, landing page"><LogoMark /> Svaa</Link>
-        <span className="ml-auto flex items-center gap-2"><MotionToggle /><ThemeSwitch /></span>
-        <Link to="/home" className="btn" onClick={() => { setQuiz({ result: null }); finishOnboarding(); }}>Skip to workspace →</Link>
+    <div className="onboard">
+      <div className="onboard-progress" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
+      <header className="onboard-top">
+        <Link to="/" className="brand" aria-label="Svaa, landing page"><LogoMark /> <span className="brand-name">Svaa</span></Link>
+        <span className="flex-1" />
+        <ThemeSwitch />
+        <Link to="/home" className="btn btn-ghost" onClick={() => { setQuiz({ result: null }); finishOnboarding(); }}>Skip for now</Link>
       </header>
 
-      <main className="grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]">
-        <div className="min-w-0">
+      <div className="onboard-grid">
+        <main className="onboard-main">
           <AnimatePresence mode="wait" custom={direction.current} initial={false}>
             {result ? (
               <motion.section key="result" aria-labelledby="result-title"
-                initial={level === 'off' ? false : { opacity: 0, scale: level === 'full' ? 0.9 : 1 }}
-                animate={{ opacity: 1, scale: 1 }} transition={{ duration: duration * 2 }}
-                className="card card-glow relative overflow-hidden p-6 md:p-10">
-                {level === 'full' && <><span className="burst" aria-hidden="true" /><span className="burst burst-late" aria-hidden="true" /></>}
-                <p className="eyebrow m-0">Your work style</p>
-                <h1 id="result-title" ref={heading} tabIndex={-1} className="aurora-text mt-3 mb-3 outline-none">{archetypes[result].name}</h1>
-                <p className="text-lg">{workStyles[result].detail}</p>
-                {evidence.length ? (
-                  <>
-                    <h2 className="mt-8 mb-3">What you told us</h2>
-                    {evidence.map((text, i) => (
-                      <motion.blockquote key={text} className="m-0 mb-2 border-l-2 border-accent pl-4"
-                        initial={level === 'full' ? { opacity: 0, x: -30 } : false} animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.35 + i * 0.18 }}>“{text}”</motion.blockquote>
+                initial={{ opacity: 0, y: shift / 2 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: duration * 1.5 }}>
+                <p className="eyebrow">Your work style</p>
+                <h1 id="result-title" ref={heading} tabIndex={-1} className="onboard-result outline-none">
+                  {archetypes[result].name.split(' ')[0]} <em className="display-em">{archetypes[result].name.split(' ').slice(1).join(' ')}</em>
+                </h1>
+                <p className="mt-4 max-w-lg text-lg text-ink-2">{archetypes[result].line}</p>
+
+                {evidence.length > 0 && (
+                  <div className="mt-8">
+                    <h2 className="eyebrow mb-3">What you told us</h2>
+                    <div className="grid gap-2">
+                      {evidence.map((text) => <blockquote key={text} className="quote">“{text}”</blockquote>)}
+                    </div>
+                  </div>
+                )}
+                <div className="mt-8">
+                  <h2 className="eyebrow mb-3">So your workspace will</h2>
+                  <ul className="grid gap-2 p-0">
+                    {archetypes[result].defaults.map((d) => (
+                      <li key={d} className="flex items-start gap-2.5 list-none"><span className="tick" aria-hidden="true"><Icon name="check" size={13} /></span>{d}</li>
                     ))}
-                  </>
-                ) : <p className="text-muted">Your answers span several styles. We suggest starting with a simple capture space.</p>}
-                <Thread className="mt-6" stages={['Answers', 'Work style', 'Your Home']} current={1} />
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <button className="btn btn-primary" onClick={finish}>Open my dashboard →</button>
-                  <button className="btn" onClick={() => { moved.current = true; setQuiz({ result: null, index: 0 }); }}>Review my answers</button>
+                  </ul>
+                  <p className="mt-4 text-sm text-muted">You can change this any time. It changes what comes first, never what you can use.</p>
+                </div>
+                <div className="mt-10 flex flex-wrap gap-2">
+                  <button className="btn btn-primary btn-lg" onClick={finish}>Open my Home <Icon name="arrow" size={16} /></button>
+                  <button className="btn btn-ghost btn-lg" onClick={() => { moved.current = true; setQuiz({ result: null, index: 0 }); }}>Review my answers</button>
                 </div>
               </motion.section>
             ) : (
               <motion.section key={index} custom={direction.current} aria-labelledby="question-title"
-                initial={level === 'off' ? false : { opacity: 0, x: slide * direction.current }}
+                initial={{ opacity: 0, x: shift * direction.current }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -slide * direction.current }}
+                exit={{ opacity: 0, x: -shift * direction.current }}
                 transition={{ duration }}>
-                <p className="eyebrow m-0 flex justify-between gap-3"><span>Work style setup</span><span>Question {index + 1} of {questions.length}</span></p>
-                <progress className="bar mt-3 w-full" max={questions.length} value={index + 1} aria-label="Question progress" />
-                <h1 id="question-title" ref={heading} tabIndex={-1} className="mt-6 mb-6 outline-none">{prompt}</h1>
-                <RadioGroup.Root className="grid gap-3" aria-labelledby="question-title"
+                <p className="eyebrow">Question {index + 1} of {questions.length}</p>
+                <h1 id="question-title" ref={heading} tabIndex={-1} className="mt-3 mb-8 outline-none">{prompt}</h1>
+                <RadioGroup.Root className="grid gap-2.5" aria-labelledby="question-title"
                   value={selected === undefined ? '' : String(selected)} onValueChange={(v) => choose(Number(v))}>
                   {options.map((answer, n) => (
-                    <motion.div key={answer} className="grid"
-                      initial={level === 'full' ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.06 * n }}>
-                      <RadioGroup.Item value={String(n)} className="answer" data-style={styles[n]}>
-                        <span className="answer-key" aria-hidden="true">{'ABCD'[n]}</span>
-                        <span>{answer}</span>
-                      </RadioGroup.Item>
-                    </motion.div>
+                    <RadioGroup.Item key={answer} value={String(n)} className="answer" data-style={styles[n]}>
+                      <span className="answer-key" aria-hidden="true">{'ABCD'[n]}</span>
+                      <span>{answer}</span>
+                    </RadioGroup.Item>
                   ))}
                 </RadioGroup.Root>
-                <div className="mt-6 flex justify-between gap-3">
-                  <button className="btn" onClick={() => go(index - 1)} disabled={index === 0}>← Back</button>
-                  <button className="btn btn-primary" onClick={advance} disabled={selected === undefined}>
-                    {index === questions.length - 1 ? 'See my result →' : 'Continue →'}
+                <div className="mt-8 flex items-center justify-between gap-3">
+                  <button className="btn btn-ghost" onClick={() => go(index - 1)} disabled={index === 0}><Icon name="arrowLeft" size={16} /> Back</button>
+                  <button className="btn btn-primary btn-lg" onClick={advance} disabled={selected === undefined}>
+                    {index === questions.length - 1 ? 'See my work style' : 'Continue'} <Icon name="arrow" size={16} />
                   </button>
                 </div>
               </motion.section>
             )}
           </AnimatePresence>
-        </div>
+        </main>
 
-        <aside className="card p-6 lg:sticky lg:top-6" aria-label="Dashboard preview">
-          <p className="mt-0 mb-5 text-sm font-bold text-muted">{result ? 'Your dashboard preview' : 'Live dashboard preview'}</p>
-          <motion.div key={tentative ?? 'standard'} layout={level === 'full'}
-            initial={level === 'off' ? false : { opacity: 0, rotateX: level === 'full' ? -35 : 0, y: level === 'full' ? 18 : 0 }}
-            animate={{ opacity: 1, rotateX: 0, y: 0 }} transition={{ duration: duration * 1.5 }}>
-            {tentative ? <Preview style={tentative} /> : (
-              <>
-                <p className="eyebrow mt-0">Standard home</p>
-                <h2 className="mt-0">Project notebooks</h2>
-                <ul className="m-0 grid list-none gap-2 p-0">{projects.slice(0, 3).map((p) => <li key={p.id} className="border-b border-line pb-2">{p.title}</li>)}</ul>
-              </>
-            )}
-          </motion.div>
-          <p className="mb-0 text-sm text-muted" aria-live="polite">
-            {tentative ? workStyles[tentative].detail : 'Choose an answer to see which part of your workspace moves forward.'}
-          </p>
+        <aside className="onboard-aside" aria-label="Home preview">
+          <div className="onboard-preview">
+            <p className="eyebrow">{result ? 'Your Home' : 'Your Home is taking shape'}</p>
+            <StyleSketch style={tentative} label={tentative ? `Home layout for a ${archetypes[tentative].name}` : 'A standard Home layout'} />
+            <div aria-live="polite">
+              <p className="mt-5 font-medium">{tentative ? workStyles[tentative].moves : 'A calm, standard Home'}</p>
+              <p className="mt-1 text-sm text-muted">{tentative ? workStyles[tentative].detail : 'Answer a question and watch what moves forward for you.'}</p>
+            </div>
+          </div>
         </aside>
-      </main>
+      </div>
     </div>
   );
 }

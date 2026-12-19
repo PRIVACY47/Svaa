@@ -54,7 +54,7 @@ describe('assistant answers', () => {
   const code = 'const shorten = ' + shorten.toString() + ';\n' +
     between(read('project-assistant.js'), 'function readNotebook', 'function sourceButtons');
   const prompts = ['What has been decided?', 'Where are the project files?', 'What should I do next?',
-    'catch me up', 'find Moodboard.jpg', 'tell me about Opening line', 'hello'];
+    'catch me up', 'find storyboard-v2.jpg', 'tell me about Opening line', 'hello'];
   const currentStageSource = (p: Parameters<typeof currentStage>[0]) =>
     Math.min(p.lastStage ?? Math.max(0, p.stages.findIndex((s) => s.state === 'In motion')), p.stages.length - 1);
 

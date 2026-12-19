@@ -72,3 +72,31 @@ export function projectAnswer(p:Project,question:string):Answer {
   const match=book.cards.find(c=>q.includes(c.title.toLowerCase()));
   return match?answer(match.content||match.title,[match.ref]):answer('I can look up recorded decisions, locate attachments by filename, suggest the next open step, or prepare a teammate recap for '+p.title+'.');
 }
+
+/**
+ * The answer shown in the app: the original assistant's, plus a short phase
+ * summary when a question names a phase (the mind map asks those).
+ */
+export function askSvaa(p: Project, question: string): Answer {
+  // "Tell me about <card>" from the mind map goes straight to that card.
+  const topic = question.match(/^tell me about (.+?)\??$/i)?.[1].trim().toLowerCase();
+  const card = topic ? readNotebook(p).cards.find((c) => c.title.toLowerCase() === topic) : undefined;
+  if (card) return { role: 'ai', text: card.content || card.title, refs: [card.ref] };
+  const base = projectAnswer(p, question);
+  if (!base.text.startsWith('I can look up')) return base;
+  const q = question.toLowerCase();
+  const index = p.stages.findIndex((s) => q.includes(s.name.toLowerCase()));
+  if (index < 0) return base;
+  const stage = p.stages[index];
+  const steps = p.steps.filter((s) => s.stage === stage.name);
+  const open = steps.filter((s) => !s.done);
+  const cards = p.nodes[index] ?? [];
+  const text = [
+    `${stage.name} is phase ${index + 1} of ${p.stages.length}.`,
+    steps.length ? `${steps.length - open.length} of ${steps.length} steps are done.${open.length ? ` Still open: ${open.map((s) => s.name).join(', ')}.` : ''}` : 'It has no steps yet.',
+    cards.length ? `On its canvas: ${cards.map((c) => c.title).join(', ')}.` : 'Its canvas is empty so far.',
+  ].join('\n\n');
+  const refs: SourceRef[] = cards.slice(0, 3).map((c) => ({ project: p.id, tab: 'canvas', index, id: c.id, label: `${stage.name} / ${c.title}` }));
+  if (open.length) refs.unshift({ project: p.id, tab: 'steps', label: `Steps / ${stage.name}`, name: open[0].name });
+  return { role: 'ai', text, refs };
+}

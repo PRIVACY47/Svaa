@@ -3,9 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createHashRouter, Navigate, RouterProvider } from 'react-router';
 import { Root } from './components/Root';
 import './styles/index.css';
-import './styles/stage2.css';
-import './styles/stage3.css';
-import './styles/future.css';
+import './styles/pages.css';
 import './styles/workspace.css';
 
 // Each screen is downloaded when first visited.
@@ -14,7 +12,11 @@ const home = () => import('./pages/Home').then((m) => ({ Component: m.Home }));
 const project = () => import('./pages/ProjectPage').then((m) => ({ Component: m.ProjectPage }));
 
 // A direct visit to a project starts fetching it at once, without waiting for the router.
-if (location.hash.startsWith('#/project/')) void project();
+if (import.meta.env.VITE_SITE_ONLY !== 'true' && location.hash.startsWith('#/project/')) void project();
+
+// The public site is built without the app (npm run build:site). An old link into it says it's coming soon.
+const siteOnly = import.meta.env.VITE_SITE_ONLY === 'true';
+const closed = ['/setup', '/home', '/style', '/settings', '/new', '/thoughts', '/notes', '/projects', '/people', '/project/*'];
 
 // Hash routes keep the original links, such as #/home, working.
 const router = createHashRouter([
@@ -22,8 +24,22 @@ const router = createHashRouter([
     element: <Root />,
     HydrateFallback: () => <p role="status" className="sr-only">Loading Svaa…</p>,
     children: [
-      { path: '/', lazy: () => import('./pages/Landing').then((m) => ({ Component: m.Landing })) },
-      { path: '/setup', lazy: () => import('./pages/Setup').then((m) => ({ Component: m.Setup })) },
+      {
+        // The public site: Home, Features, Pricing, About and the Blog share one header and footer.
+        lazy: () => import('./site/Site').then((m) => ({ Component: m.Site })),
+        children: [
+          { path: '/', lazy: () => import('./site/Home').then((m) => ({ Component: m.Home })) },
+          { path: '/v1', lazy: () => import('./site/Home').then((m) => ({ Component: m.Home })) },
+          { path: '/v2', lazy: () => import('./site/HomeSky').then((m) => ({ Component: m.HomeSky })) },
+          { path: '/features', lazy: () => import('./site/Features').then((m) => ({ Component: m.Features })) },
+          { path: '/pricing', lazy: () => import('./site/Pricing').then((m) => ({ Component: m.Pricing })) },
+          { path: '/about', lazy: () => import('./site/About').then((m) => ({ Component: m.About })) },
+          { path: '/blog', lazy: () => import('./site/Blog').then((m) => ({ Component: m.Blog })) },
+          { path: '/blog/:slug', lazy: () => import('./site/Blog').then((m) => ({ Component: m.Post })) },
+          { path: '/coming-soon', lazy: () => import('./site/Soon').then((m) => ({ Component: m.Soon })) },
+        ],
+      },
+      ...(siteOnly ? closed.map((path) => ({ path, element: <Navigate to="/coming-soon" replace /> })) : [{ path: '/setup', lazy: () => import('./pages/Setup').then((m) => ({ Component: m.Setup })) },
       {
         lazy: shell,
         children: [
@@ -37,7 +53,7 @@ const router = createHashRouter([
           { path: '/people', lazy: () => import('./pages/People').then((m) => ({ Component: m.People })) },
           { path: '/project/:id/:tab?', lazy: project },
         ],
-      },
+      }]),
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

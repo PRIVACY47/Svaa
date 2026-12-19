@@ -1,0 +1,16 @@
+/* Pieces every page of the site shares: section titles, glass panels, and the thread drawn on Home v2. */
+@layer components {
+  .section-title { max-width: 42rem; font: 400 clamp(2rem, 4vw, 3.1rem)/1.06 var(--font-display); letter-spacing: -.02em; color: var(--ink); }
+  .section-title em { padding-right: .04em; }
+  .mark { width: .4rem; height: .4rem; border-radius: 50%; background: var(--thread-b); box-shadow: 0 0 10px var(--thread-b); }
+
+  /* Glass with a hairline of light along its edge. */
+  .glass { position: relative; border: 1px solid var(--glass-line); border-radius: 16px; background: var(--glass); backdrop-filter: blur(18px) saturate(1.3);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ink) 7%, transparent), var(--shadow-lg); }
+  .glass::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(160deg, color-mix(in oklab, var(--thread-a) 60%, transparent), transparent 30%, transparent 70%, color-mix(in oklab, var(--thread-b) 50%, transparent));
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+
+  .thread-line { fill: none; stroke-linecap: round; stroke-width: 1.75; }
+  .thread-glow { fill: none; stroke-linecap: round; stroke-width: 12; opacity: .38; filter: blur(9px); }
+}

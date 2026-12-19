@@ -1,4 +1,5 @@
 import { ContextMenu } from 'radix-ui';
+import { Icon } from '../components/Icon';
 import type { Card } from '../lib/types';
 import { cardLabels } from './context';
 
@@ -44,7 +45,7 @@ export function CanvasMenu({ card, onAdd, onAttach, actions }: {
           <ContextMenu.RadioGroup value={card.type} onValueChange={actions.retype}>
             {switchable.map((type) => (
               <ContextMenu.RadioItem key={type} value={type} className="menu-item">
-                {cardLabels[type]}<ContextMenu.ItemIndicator aria-hidden="true">✓</ContextMenu.ItemIndicator>
+                {cardLabels[type]}<ContextMenu.ItemIndicator aria-hidden="true"><Icon name="check" size={14} /></ContextMenu.ItemIndicator>
               </ContextMenu.RadioItem>
             ))}
           </ContextMenu.RadioGroup>
@@ -53,7 +54,7 @@ export function CanvasMenu({ card, onAdd, onAttach, actions }: {
       {!plan && (
         <>
           <ContextMenu.Separator className="menu-line" />
-          <ContextMenu.Item className="menu-item" onSelect={actions.remove}>Delete card</ContextMenu.Item>
+          <ContextMenu.Item className="menu-item menu-danger" onSelect={actions.remove}>Delete card</ContextMenu.Item>
         </>
       )}
     </>

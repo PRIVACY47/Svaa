@@ -28,7 +28,7 @@ for (const theme of ['light', 'dark']) {
       await expect(page.locator('h1')).toBeVisible();
       await scan(page, path);
     }
-    for (const name of ['Search', 'Capture']) {
+    for (const name of ['Search', 'Capture a thought']) {
       await page.getByRole('button', { name, exact: true }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await scan(page, name);
@@ -83,7 +83,7 @@ test('motion and theme choices persist', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#/settings');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
-  await page.getByRole('radio', { name: 'Calm' }).click();
+  await page.getByRole('radio', { name: 'Fades' }).click();
   await page.getByRole('radio', { name: 'Dark' }).click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'calm');

@@ -1,6 +1,6 @@
 import {
   Background, BackgroundVariant, BaseEdge, ConnectionMode, getBezierPath, Handle, Position, ReactFlow, ReactFlowProvider,
-  useNodesState, useReactFlow, useViewport, ViewportPortal,
+  useNodesInitialized, useNodesState, useReactFlow, useViewport, ViewportPortal,
   type EdgeProps, type Node, type NodeProps, type OnConnectEnd, type OnNodesChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -14,7 +14,7 @@ import type { Card } from '../lib/types';
 import { CanvasMenu } from './CanvasMenu';
 import { CardBody } from './CardBody';
 import { CardEditor, type EditField } from './CardEditor';
-import { cardLabels, morphName, useWorkspace } from './context';
+import { cardLabels, cardTone, morphName, useWorkspace } from './context';
 import { ToolRail, type Tool } from './ToolRail';
 
 type CardNode = Node<{ card: Card; linking: boolean; editing: EditField | null }, 'card'>;
@@ -29,19 +29,19 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
   const { card, linking, editing } = data;
   const lit = highlight === card.id;
   return (
-    <article className={`paper type-${card.type} ${lit ? 'highlight' : ''} ${linking ? 'linking' : ''}`}
+    <article className={`paper tone-${cardTone(card.type)} ${lit ? 'highlight' : ''} ${linking ? 'linking' : ''}`}
       data-card={card.id} tabIndex={lit ? -1 : undefined} style={{ viewTransitionName: morphName(card.id) }}>
       <Handle type="target" position={Position.Left} />
-      <header>
-        <span className="eyebrow">{cardLabels[card.type] ?? 'Note'}</span>
-        <button type="button" className="more nodrag" aria-label={`Edit ${card.title || 'new card'}`}
-          onClick={() => (card.type === 'plan' ? editPlan() : editCard(card))}>•••</button>
+      <header className="paper-head">
+        <span className="paper-type"><i aria-hidden="true" />{cardLabels[card.type] ?? 'Note'}</span>
+        <button type="button" className="paper-more nodrag" aria-label={`Edit ${card.title || 'new card'}`}
+          onClick={() => (card.type === 'plan' ? editPlan() : editCard(card))}><Icon name="more" size={16} /></button>
       </header>
       {editing
         ? <CardEditor card={card} field={editing} onDone={(title, content, refocus) => finish(card.id, title, content, refocus)} />
         : (
           <>
-            <h3 data-edit={card.type === 'plan' ? undefined : 'title'}>{card.title || 'Untitled'}</h3>
+            {card.type !== 'plan' && <h3 data-edit="title">{card.title || 'Untitled'}</h3>}
             <CardBody card={card} />
           </>
         )}
@@ -50,13 +50,17 @@ function CardNodeView({ data }: NodeProps<CardNode>) {
   );
 }
 
-/** A glowing connection. It stays still: nothing on the canvas moves by itself. */
+/** A quiet connection. It stays still: nothing on the canvas moves by itself. */
 function ThreadEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition }: EdgeProps) {
   const [path] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
   return <BaseEdge id={id} path={path} className="edge-line" />;
 }
 
 const nodeTypes = { card: CardNodeView };
+/** Room for the tool rail on the left and Svaa AI's dock at the bottom. */
+const fitPadding = { top: '32px', right: '32px', bottom: '96px', left: '84px' } as const;
+/** Never opens below 86%, so checkboxes on cards stay at least 24px. */
+const READABLE = 0.86;
 const edgeTypes = { thread: ThreadEdge };
 
 function Flow({ board, onAttach }: { board: Board; onAttach: (files: Iterable<File>) => void }) {
@@ -65,14 +69,35 @@ function Flow({ board, onAttach }: { board: Board; onAttach: (files: Iterable<Fi
   const grid = useStore((s) => s.canvasGrid);
   const { updateProject, notify } = useStore.getState();
   const flow = useReactFlow();
+  const frame = useRef<HTMLDivElement>(null);
+  const measured = useNodesInitialized();
+  const opened = useRef(false);
+  // Fit the board on arrival. When it cannot fit at a readable size, start at the top left, where the
+  // work begins, rather than centring it and cutting off the first cards.
+  useEffect(() => {
+    if (!measured || opened.current) return;
+    opened.current = true;
+    const all = flow.getNodes();
+    if (!all.length) return;
+    const { clientWidth: width, clientHeight: height } = frame.current!;
+    const bounds = flow.getNodesBounds(all);
+    const room = { w: width - 84 - 32, h: height - 32 - 96 };
+    if (Math.min(room.w / bounds.width, room.h / bounds.height) >= READABLE) {
+      flow.fitView({ padding: fitPadding, maxZoom: 1 });
+      return;
+    }
+    const wide = bounds.width * READABLE;
+    const left = wide <= room.w ? 84 + (room.w - wide) / 2 : 84;
+    flow.setViewport({ x: left - bounds.x * READABLE, y: 32 - bounds.y * READABLE, zoom: READABLE });
+  }, [measured, flow]);
   const { zoom } = useViewport();
   const [tool, setTool] = useState<Tool>('select');
+  const [tips, setTips] = useState(false);
   const [first, setFirst] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [target, setTarget] = useState<{ id: string | null; x: number; y: number }>({ id: null, x: 0, y: 0 });
   // Set when a menu action hands focus to something else, so the menu does not take it back.
   const handedOn = useRef(false);
-  const frame = useRef<HTMLDivElement>(null);
   // The ref holds the stroke being drawn, so fast pointer events never read a stale copy.
   const drawing = useRef<number[][] | null>(null);
   const [stroke, setStroke] = useState<number[][] | null>(null);
@@ -250,77 +275,98 @@ function Flow({ board, onAttach }: { board: Board; onAttach: (files: Iterable<Fi
 
   return (
     <div className={`board tool-${tool}`} onDragOver={(e) => e.preventDefault()} onDrop={drop} onKeyDown={keys}>
-      <div className="board-stage">
-        <div className="board-surface">
-          <ContextMenu.Root>
-            <ContextMenu.Trigger asChild>
-              <div ref={frame} className="flow-frame" onContextMenuCapture={aim} onPointerDownCapture={aim}
-                onDoubleClick={(e) => { if ((e.target as Element).classList.contains('react-flow__pane')) createAtScreen('note', e.clientX, e.clientY); }}>
-                <FinishEdit.Provider value={finish}>
-                  <ReactFlow<CardNode>
-                    nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
-                    onNodesChange={changed}
-                    onNodeDragStop={(_, __, dragged) => place(dragged.map((n) => ({ id: n.id, ...n.position })))}
-                    onNodeClick={(e, node) => clicked(node.id, e.target as Element)}
-                    onPaneClick={stopTyping}
-                    onConnect={(c) => link(c.source, c.target)}
-                    onConnectEnd={connectEnd}
-                    connectionMode={ConnectionMode.Loose} connectionRadius={36}
-                    nodesDraggable={tool === 'select'}
-                    nodesFocusable edgesFocusable={false}
-                    deleteKeyCode={null}
-                    zoomOnScroll={false} zoomOnDoubleClick={false} preventScrolling={false}
-                    minZoom={0.3} maxZoom={1.75}
-                    /* Never opens below 86%, so checkboxes on cards stay at least 24px. */
-                    fitView fitViewOptions={{ padding: 0.08, minZoom: 0.86, maxZoom: 1 }}
-                    aria-label={`${project.stages[stage].name} canvas`}
-                  >
-                    {grid && <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />}
-                    <ViewportPortal>
-                      <svg className="ink" aria-hidden="true">
-                        {strokes.map((points, i) => <polyline key={i} points={points.map((p) => p.join(',')).join(' ')} />)}
-                      </svg>
-                    </ViewportPortal>
-                  </ReactFlow>
-                </FinishEdit.Provider>
-              </div>
-            </ContextMenu.Trigger>
-            <ContextMenu.Portal>
-              <ContextMenu.Content className="menu" aria-label={menuCard ? `Actions for ${menuCard.title || 'Untitled'}` : 'Add to canvas'}
-                onCloseAutoFocus={(e) => {
-                  e.preventDefault();
-                  if (!handedOn.current && target.id) nodeElement(target.id)?.focus({ preventScroll: true });
-                  handedOn.current = false;
-                }}>
-                <CanvasMenu card={menuCard} actions={actions} onAttach={pickFile}
-                  onAdd={(type) => { handedOn.current = true; createAtScreen(type, target.x, target.y); }} />
-              </ContextMenu.Content>
-            </ContextMenu.Portal>
-          </ContextMenu.Root>
+      <ContextMenu.Root>
+        <ContextMenu.Trigger asChild>
+          <div ref={frame} className="flow-frame" aria-describedby="canvas-help" onContextMenuCapture={aim} onPointerDownCapture={aim}
+            onDoubleClick={(e) => { if ((e.target as Element).classList.contains('react-flow__pane')) createAtScreen('note', e.clientX, e.clientY); }}>
+            <FinishEdit.Provider value={finish}>
+              <ReactFlow<CardNode>
+                nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
+                onNodesChange={changed}
+                onNodeDragStop={(_, __, dragged) => place(dragged.map((n) => ({ id: n.id, ...n.position })))}
+                onNodeClick={(e, node) => clicked(node.id, e.target as Element)}
+                onPaneClick={stopTyping}
+                onConnect={(c) => link(c.source, c.target)}
+                onConnectEnd={connectEnd}
+                connectionMode={ConnectionMode.Loose} connectionRadius={36}
+                nodesDraggable={tool === 'select'}
+                nodesFocusable edgesFocusable={false}
+                deleteKeyCode={null}
+                /* The canvas fills the screen: scrolling pans, pinch or Ctrl+scroll zooms. */
+                panOnScroll zoomOnScroll={false} zoomOnDoubleClick={false}
+                minZoom={0.3} maxZoom={1.75}
+                attributionPosition="top-right"
+                aria-label={`${project.stages[stage].name} canvas`}
+              >
+                {grid && <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} />}
+                <ViewportPortal>
+                  <svg className="ink" aria-hidden="true">
+                    {strokes.map((points, i) => <polyline key={i} points={points.map((p) => p.join(',')).join(' ')} />)}
+                  </svg>
+                </ViewportPortal>
+              </ReactFlow>
+            </FinishEdit.Provider>
+          </div>
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal>
+          <ContextMenu.Content className="menu" aria-label={menuCard ? `Actions for ${menuCard.title || 'Untitled'}` : 'Add to canvas'}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              if (!handedOn.current && target.id) nodeElement(target.id)?.focus({ preventScroll: true });
+              handedOn.current = false;
+            }}>
+            <CanvasMenu card={menuCard} actions={actions} onAttach={pickFile}
+              onAdd={(type) => { handedOn.current = true; createAtScreen(type, target.x, target.y); }} />
+          </ContextMenu.Content>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
 
-          {tool === 'draw' && (
-            <div className="sketch-layer" aria-label="Sketch area" role="application"
-              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = [point(e)]; setStroke(drawing.current); }}
-              onPointerMove={(e) => { if (drawing.current) { drawing.current = [...drawing.current, point(e)]; setStroke(drawing.current); } }}
-              onPointerUp={endStroke} onPointerCancel={endStroke} />
-          )}
-          {!board.cards.length && <p className="board-empty">Double-click anywhere to start writing, or drop a file here.</p>}
+      {tool === 'draw' && (
+        <div className="sketch-layer" aria-label="Sketch area" role="application"
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = [point(e)]; setStroke(drawing.current); }}
+          onPointerMove={(e) => { if (drawing.current) { drawing.current = [...drawing.current, point(e)]; setStroke(drawing.current); } }}
+          onPointerUp={endStroke} onPointerCancel={endStroke} />
+      )}
+      {!board.cards.length && (
+        <div className="board-empty">
+          <span className="board-empty-icon"><Icon name="feather" /></span>
+          <p className="font-medium text-ink">This canvas is waiting</p>
+          <p>Double-click anywhere to write, or drop a file here.</p>
         </div>
+      )}
 
-        <ToolRail tool={tool} onTool={chooseTool} onAdd={createInView} onAttach={pickFile}
-          canUndoStroke={board.ink.length > 0}
-          onUndoStroke={() => change((current) => ({ ...current, ink: current.ink.slice(0, -1) }))} />
+      <ToolRail tool={tool} onTool={chooseTool} onAdd={createInView} onAttach={pickFile}
+        canUndoStroke={board.ink.length > 0}
+        onUndoStroke={() => change((current) => ({ ...current, ink: current.ink.slice(0, -1) }))} />
+
+      <div className="canvas-corner canvas-help">
+        <button type="button" className="tool" aria-expanded={tips} aria-controls="canvas-tips" onClick={() => setTips(!tips)}>
+          <Icon name="help" size={17} /><span className="sr-only">Canvas tips</span>
+        </button>
+        {tips && (
+          <div id="canvas-tips" className="canvas-tips">
+            <p className="eyebrow">Mouse and touch</p>
+            <ul>
+              <li><b>Double-click</b> empty space to add a note</li>
+              <li><b>Click</b> a card’s text to edit it</li>
+              <li><b>Drag</b> a card’s side dot to another card to connect</li>
+              <li><b>Right-click</b> or hold for more</li>
+            </ul>
+            <p className="eyebrow mt-3">Keyboard</p>
+            <ul>
+              <li><kbd className="kbd">F2</kbd> type on a card · <kbd className="kbd">Esc</kbd> finish</li>
+              <li><kbd className="kbd">Enter</kbd> then arrows to move a card</li>
+              <li><kbd className="kbd">Shift F10</kbd> card menu</li>
+            </ul>
+          </div>
+        )}
       </div>
-      <div className="board-foot">
-        <p className="m-0 min-w-0 flex-1 basis-64 text-sm text-muted">
-          Double-click to add · click text to edit · drag a dot to connect · right-click or hold for more.
-          {' '}Keys: F2 type, Enter then arrows move, Shift+F10 menu, Esc finish.
-        </p>
-        <div className="zoom" role="toolbar" aria-label="Zoom">
-          <button type="button" className="tool" aria-label="Zoom out" onClick={() => flow.zoomOut(animate)}><Icon name="minus" /></button>
-          <button type="button" className="tool" aria-label={`Fit to screen, now ${percent}%`} onClick={() => flow.fitView({ padding: 0.15, maxZoom: 1, ...animate })}>{percent}%</button>
-          <button type="button" className="tool" aria-label="Zoom in" onClick={() => flow.zoomIn(animate)}><Icon name="plus" /></button>
-        </div>
+      <p id="canvas-help" className="sr-only">Double-click to add, click text to edit, drag a dot to connect, right-click or hold for more. Keys: F2 type, Enter then arrows move, Shift+F10 menu, Esc finish.</p>
+
+      <div className="canvas-corner zoom" role="toolbar" aria-label="Zoom">
+        <button type="button" className="tool" aria-label="Zoom out" onClick={() => flow.zoomOut(animate)}><Icon name="minus" size={16} /></button>
+        <button type="button" className="tool tool-text" aria-label={`Fit to screen, now ${percent}%`} onClick={() => flow.fitView({ padding: fitPadding, maxZoom: 1, ...animate })}>{percent}%</button>
+        <button type="button" className="tool" aria-label="Zoom in" onClick={() => flow.zoomIn(animate)}><Icon name="plus" size={16} /></button>
       </div>
       <input ref={fileInput} type="file" multiple hidden data-testid="canvas-files" onChange={(e) => { if (e.target.files) onAttach(e.target.files); e.target.value = ''; }} />
     </div>

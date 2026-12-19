@@ -1,8 +1,9 @@
 import { motion } from 'motion/react';
 import { RadioGroup } from 'radix-ui';
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Icon } from '../components/Icon';
-import { Preview } from '../components/Preview';
+import { StyleSketch } from '../components/StyleSketch';
 import { useMotionLevel } from '../lib/appearance';
 import { entrance } from '../lib/entrance';
 import { archetypes } from '../lib/seed';
@@ -12,37 +13,43 @@ import { workStyles } from '../lib/workStyles';
 
 export function Modes() {
   const mode = useStore((s) => s.mode);
-  const { setMode, restartQuiz } = useStore.getState();
+  const { setMode, restartQuiz, finishOnboarding } = useStore.getState();
   const level = useMotionLevel();
   const navigate = useNavigate();
+  useEffect(() => { document.title = 'Work style · Svaa'; }, []);
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="m-0">Your cognitive <span className="aurora-text">blueprint</span></h1>
-        <button className="btn" onClick={() => { restartQuiz(); navigate('/setup'); }}>Take the work style setup</button>
-      </div>
-      <p className="mt-0 mb-8 text-muted">Choose what greets you when you open Home.</p>
-      <div className="grid items-start gap-6 md:grid-cols-[1fr_1.4fr]">
-        <RadioGroup.Root className="grid gap-3" aria-label="Work style" value={mode} onValueChange={(v) => setMode(v as WorkStyle)}>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow">Work style</p>
+          <h1>How Home greets you</h1>
+          <p className="sub">Each style rearranges Home around the way you return to work. Switch whenever your season changes.</p>
+        </div>
+        <button className="btn" onClick={() => { restartQuiz(); navigate('/setup'); }}><Icon name="refresh" size={15} /> Retake the ten questions</button>
+      </header>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <RadioGroup.Root className="grid gap-2" aria-label="Work style" value={mode} onValueChange={(v) => setMode(v as WorkStyle)}>
           {(Object.keys(workStyles) as WorkStyle[]).map((key, i) => (
-            <motion.div key={key} className="grid" {...entrance(level, 'lightning', i)}>
-              <RadioGroup.Item value={key} className="answer">
-                <span className="answer-key" aria-hidden="true"><Icon name={workStyles[key].icon} /></span>
-                <span className="flex-1">{archetypes[key].name}</span>
-                {mode === key && <Icon name="check" />}
+            <motion.div key={key} className="grid" {...entrance(level, i)}>
+              <RadioGroup.Item value={key} className="answer style-option">
+                <span className="answer-key" aria-hidden="true"><Icon name={workStyles[key].icon} size={16} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{archetypes[key].name}</span>
+                  <span className="block text-sm font-normal text-muted">{workStyles[key].moves}</span>
+                </span>
+                {mode === key && <Icon name="check" size={16} />}
               </RadioGroup.Item>
             </motion.div>
           ))}
         </RadioGroup.Root>
-        <section className="card card-glow p-6 md:p-8" aria-live="polite">
-          <motion.div key={mode} {...entrance(level, mode)}>
-            <p className="eyebrow m-0">Active mode</p>
-            <h2 className="mt-3 mb-2 text-3xl">{archetypes[mode].name}</h2>
-            <p className="text-muted">{workStyles[mode].detail}</p>
-            <div className="my-6 border-y border-line py-6"><Preview style={mode} /></div>
+        <section className="card p-6 lg:sticky lg:top-6" aria-live="polite">
+          <StyleSketch style={mode} label={`A sketch of Home for ${archetypes[mode].name}`} />
+          <motion.div key={mode} {...entrance(level)}>
+            <h2 className="display mt-6 text-3xl font-normal">{archetypes[mode].name}</h2>
+            <p className="mt-2 text-muted">{workStyles[mode].detail}</p>
           </motion.div>
-          <Link to="/home" className="btn btn-primary" onClick={() => useStore.getState().finishOnboarding()}>See my Home →</Link>
+          <Link to="/home" className="btn btn-primary mt-6" onClick={finishOnboarding}>See my Home <Icon name="arrow" size={15} /></Link>
         </section>
       </div>
     </>

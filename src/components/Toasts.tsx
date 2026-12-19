@@ -12,7 +12,7 @@ export function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toast && (
-        <div key={toast.id} className="toast aurora-bg">
+        <div key={toast.id} className="toast">
           {toast.text}
           {toast.undo && <button type="button" className="toast-undo" onClick={() => { toast.undo!(); clear(); }}>Undo</button>}
         </div>

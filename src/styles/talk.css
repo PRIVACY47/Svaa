@@ -1,0 +1,51 @@
+/* Notetaker: what was said, the sound settling into a thread, and the project the note landed in. */
+@layer components {
+  .tk { overflow: clip; padding: clamp(4rem, 8vw, 6.5rem) clamp(1rem, 4vw, 2.5rem) clamp(3rem, 6vw, 5rem); }
+  .tk-head { display: grid; justify-items: center; gap: 1rem; text-align: center; }
+  .tk-head .section-title { max-width: none; }
+  .tk-head em { display: block; padding-bottom: .12em; margin-bottom: -.12em; }
+  .tk-head .s-sub { max-width: 42rem; text-wrap: balance; }
+
+  .tk-stage { display: grid; gap: clamp(1.8rem, 3.4vw, 2.6rem); width: min(64rem, 100%); margin: clamp(2.4rem, 5vw, 3.8rem) auto 0; padding: 0; list-style: none; }
+  .tk-row { --c: color-mix(in oklab, var(--thread-b) calc(var(--i) * 50%), var(--thread-a)); display: grid; grid-template-columns: minmax(0, 24.5rem) minmax(5rem, 1fr) 20.5rem; align-items: center; }
+  .tk-from { color: var(--muted); font-size: .88rem; }
+  .tk-from strong { margin-right: .3rem; color: var(--ink-2); font-weight: 600; }
+  .tk-quote { margin-top: .25rem; color: var(--ink); font: italic 400 1.8rem/1.16 var(--font-display); letter-spacing: -.012em; text-wrap: balance; }
+
+  .tk-flow { display: flex; align-items: center; gap: 4px; height: 2.6rem; }
+  .tk-flow i { flex: none; width: 3px; border-radius: 99px; background: var(--c); }
+  .tk-flow b { flex: 1; height: 2px; border-radius: 2px; background: var(--c); }
+
+  .tk-to { display: grid; gap: .35rem; padding: 1.05rem 1.3rem 1.15rem; border: 1px solid color-mix(in oklab, var(--c) 40%, var(--line)); border-radius: 18px; background: var(--glass); box-shadow: var(--shadow); }
+  .tk-to h3 { color: var(--ink); font: 400 1.5rem/1.15 var(--font-display); }
+  .tk-kept { display: flex; align-items: baseline; gap: .55rem; color: var(--ink); font-size: .92rem; font-weight: 500; line-height: 1.35; }
+  .tk-kept span { color: var(--tone); font-size: .66rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+
+  /* It plays once, one recording after another: said, settled, kept. */
+  .tk-stage:not([data-on]) .tk-row > * { opacity: 0; }
+  [data-on] .tk-said { animation: tk-say .6s calc(.1s + var(--i) * .6s) both; }
+  [data-on] .tk-flow { animation: tk-flow .8s calc(.4s + var(--i) * .6s) var(--ease) backwards; }
+  [data-on] .tk-to { animation: tk-land .6s calc(1s + var(--i) * .6s) var(--ease) backwards; }
+  @keyframes tk-say { from { opacity: 0; } }
+  @keyframes tk-flow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes tk-land { from { opacity: 0; transform: translateX(-1rem); } }
+  :root[data-motion='calm'] :is(.tk-said, .tk-flow, .tk-to) { animation-name: fade; animation-delay: 0s; }
+
+  @media (min-width: 900px) and (max-width: 1099px) {
+    .tk-row { grid-template-columns: minmax(0, 21rem) minmax(4rem, 1fr) 18.5rem; }
+    .tk-quote { font-size: 1.6rem; }
+    .tk-kept { font-size: .86rem; white-space: nowrap; }
+  }
+  /* On a phone each note sits right under the line it came from. */
+  @media (max-width: 899px) {
+    .tk-stage { gap: 2rem; max-width: 24rem; }
+    .tk-row { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+    .tk-quote { font-size: 1.55rem; }
+    .tk-flow { height: auto; padding: .7rem 0 0; }
+    .tk-flow i { display: none; }
+    .tk-flow b { flex: none; width: 2px; height: 1.5rem; }
+    .tk-to { justify-items: center; width: 100%; padding: .85rem 1rem .95rem; }
+    .tk-to h3 { font-size: 1.35rem; }
+  }
+  @media (max-width: 359px) { .tk-kept { gap: .4rem; font-size: .82rem; white-space: nowrap; } }
+}

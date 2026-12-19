@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
+import { Icon, type IconName } from '../components/Icon';
 import { Modal } from '../components/Modal';
 import { useStore } from '../lib/store';
 import type { Project } from '../lib/types';
+
+const kind = (name: string): [IconName, string] => {
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return ['image', 'Image'];
+  if (ext === 'pdf') return ['doc', 'PDF'];
+  if (['doc', 'docx', 'txt', 'md'].includes(ext)) return ['doc', 'Document'];
+  return ['paperclip', ext ? ext.toUpperCase() : 'File'];
+};
 
 export function Library({ project, wanted }: { project: Project; wanted: string | null }) {
   const { updateProject, notify } = useStore.getState();
@@ -20,30 +29,39 @@ export function Library({ project, wanted }: { project: Project; wanted: string 
   };
 
   return (
-    <section aria-labelledby="library-title">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="library-title" className="m-0">Project library</h2>
-        <label className="btn btn-primary file-button">+ Add file
+    <section className="view-page" aria-labelledby="library-title">
+      <header className="view-head">
+        <div>
+          <p className="eyebrow">{project.title}</p>
+          <h2 id="library-title" className="view-title">Library</h2>
+          <p className="sub">Every file in this project, wherever it sits on a canvas.</p>
+        </div>
+        <label className="btn btn-primary file-button"><Icon name="upload" size={15} /> Add files
           <input type="file" multiple className="sr-only" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ''; }} />
         </label>
-      </div>
-      <ul className="card m-0 list-none px-5 py-1">
-        {project.files.map((f, i) => (
-          <li key={f[0] + i} data-file={i} tabIndex={wanted === String(i) ? -1 : undefined}
-            className={`flex flex-wrap items-center justify-between gap-3 border-b border-line py-4 last:border-0 ${wanted === String(i) ? 'highlight' : ''}`}>
-            <div className="min-w-0">
-              <strong className="block break-words">{f[0]}</strong>
-              <span className="text-sm text-muted">{f[1]} · {f[2]}</span>
-            </div>
-            <button type="button" className="btn" aria-label={`Preview ${f[0]}`} onClick={() => setPreview(f)}>Preview</button>
-          </li>
-        ))}
-        {!project.files.length && <li className="py-4 text-muted">No files yet.</li>}
+      </header>
+      <ul className="file-list">
+        {project.files.map((f, i) => {
+          const [icon, type] = kind(f[0]);
+          return (
+            <li key={f[0] + i} data-file={i} tabIndex={wanted === String(i) ? -1 : undefined} className={wanted === String(i) ? 'highlight' : ''}>
+              <span className="file-icon" aria-hidden="true"><Icon name={icon} size={17} /></span>
+              <div className="min-w-0 flex-1">
+                <strong className="block truncate font-medium">{f[0]}</strong>
+                <span className="text-xs text-muted">{type} · {f[1]} · {f[2]}</span>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm" aria-label={`Preview ${f[0]}`} onClick={() => setPreview(f)}>Preview</button>
+            </li>
+          );
+        })}
+        {!project.files.length && <li className="empty">No files yet. Attach one here or with the paperclip on a canvas.</li>}
       </ul>
       <Modal open={!!preview} onClose={() => setPreview(null)} title="File preview" description="Project library">
-        <h3 className="break-words">{preview?.[0]}</h3>
-        <p className="text-muted">{preview?.[1]} · {preview?.[2]}</p>
-        <p className="text-sm text-muted">This demo shows where a file sits and its details. It does not open file contents.</p>
+        <div className="flex items-center gap-3">
+          <span className="file-icon" aria-hidden="true"><Icon name={kind(preview?.[0] ?? '')[0]} size={17} /></span>
+          <div className="min-w-0"><h3 className="break-words font-medium">{preview?.[0]}</h3><p className="text-sm text-muted">{preview?.[1]} · {preview?.[2]}</p></div>
+        </div>
+        <p className="mt-4 text-sm text-muted">This demo shows where a file sits and its details. It does not open file contents.</p>
       </Modal>
     </section>
   );

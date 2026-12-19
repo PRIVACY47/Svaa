@@ -74,6 +74,26 @@ export const toggleStep = (p: Project, index: number): Project => {
   };
 };
 
+const log = (p: Project, note: string): Project => ({ ...p, activity: [[note, 'Just now'], ...p.activity], updated: 'Just now' });
+
+/** Adds a step to the end of a phase. */
+export const addStep = (p: Project, stage: string, name: string): Project =>
+  log({ ...p, steps: [...p.steps, { stage, name: name.trim(), done: false }] }, `You added ${name.trim()}`);
+
+export const addSubStep = (p: Project, index: number, name: string): Project =>
+  log({ ...p, steps: p.steps.map((s, i) => (i === index ? { ...s, subs: [...(s.subs ?? []), { name: name.trim(), done: false }] } : s)) }, `You split ${p.steps[index].name} into smaller steps`);
+
+export const toggleSubStep = (p: Project, index: number, sub: number): Project => ({
+  ...p,
+  updated: 'Just now',
+  steps: p.steps.map((s, i) => (i === index ? { ...s, subs: (s.subs ?? []).map((x, j) => (j === sub ? { ...x, done: !x.done } : x)) } : s)),
+});
+
+export const removeSubStep = (p: Project, index: number, sub: number): Project => ({
+  ...p,
+  steps: p.steps.map((s, i) => (i === index ? { ...s, subs: (s.subs ?? []).filter((_, j) => j !== sub) } : s)),
+});
+
 export function stageNamesError(names: string[]) {
   const trimmed = names.map((n) => n.trim());
   return trimmed.some((n) => !n) || new Set(trimmed.map((n) => n.toLowerCase())).size !== trimmed.length

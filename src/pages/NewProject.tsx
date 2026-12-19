@@ -1,16 +1,37 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Icon } from '../components/Icon';
-import { Thread } from '../components/Thread';
+import { Wave } from '../components/Capture';
+import { Icon, type IconName } from '../components/Icon';
 import { useMotionLevel } from '../lib/appearance';
 import { draftFromIdea, planError, type PlanRow } from '../lib/build';
+import { canDictate, useDictation } from '../lib/dictation';
 import { readFiles, sameFile } from '../lib/files';
-import { fly } from '../lib/fly';
 import { planFor, projectTypes } from '../lib/plan';
 import { useStore } from '../lib/store';
 
 const row = (phase = '', task = ''): PlanRow => ({ id: crypto.randomUUID(), phase, task });
+type Start = 'blank' | 'own' | 'suggest';
+const starts: [Start, IconName, string, string][] = [
+  ['blank', 'pen', 'A blank canvas', 'Just start. Everything you added waits on the canvas.'],
+  ['own', 'list', 'My own phases', 'Name the stages yourself. Add a first step if you like.'],
+  ['suggest', 'sparkles', 'Suggest a structure', 'Svaa AI proposes phases from what you shared. Change anything.'],
+];
+const steps = ['Begin', 'Bring what you have', 'Choose a shape'];
+/** Where the unfinished draft was left, so a quick look elsewhere does not lose your place. */
+const left = { step: 0, start: null as Start | null };
+
+function Step({ index, children }: { index: number; children: ReactNode }) {
+  const level = useMotionLevel();
+  return (
+    <motion.section aria-labelledby={`step-${index}`}
+      initial={level === 'off' ? false : { opacity: 0, y: level === 'full' ? 10 : 0 }} animate={{ opacity: 1, y: 0 }}
+      exit={level === 'off' ? undefined : { opacity: 0, transition: { duration: 0.12 } }}
+      transition={{ duration: 0.25, ease: [0.2, 0.7, 0.2, 1] }}>
+      {children}
+    </motion.section>
+  );
+}
 
 export function NewProject() {
   const draft = useStore((s) => s.draft);
@@ -19,22 +40,39 @@ export function NewProject() {
   const level = useMotionLevel();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const [step, setStepState] = useState(() => (draft.name.trim() ? left.step : 0));
+  const [start, setStartState] = useState<Start>(() => (draft.name.trim() && left.start) || (draft.plan.length ? 'own' : 'blank'));
+  const setStep = (next: number) => { left.step = next; setStepState(next); };
+  const setStart = (next: Start) => { left.start = next; setStartState(next); };
   const [error, setError] = useState<{ message: string; field: 'name' | 'plan' } | null>(null);
   const [removed, setRemoved] = useState<{ row: PlanRow; index: number } | null>(null);
   const [status, setStatus] = useState('');
   const [over, setOver] = useState(false);
-  const form = useRef<HTMLDivElement>(null);
-  const planBox = useRef<HTMLDivElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
+  const moved = useRef(false);
+  const voice = useDictation((piece) => {
+    const now = useStore.getState().draft.context;
+    setDraft({ context: now.trim() ? `${now.trimEnd()} ${piece}` : piece });
+  });
 
   // "?idea=<id>" starts a fresh draft from that idea, once.
   useEffect(() => {
     const id = params.get('idea');
     if (!id) return;
     const idea = useStore.getState().thoughts.find((t) => t.id === id);
-    if (idea) setDraft(draftFromIdea(idea));
+    if (idea) {
+      setDraft(draftFromIdea(idea));
+      left.step = 0;
+      left.start = null;
+      setStepState(0);
+      setStartState('blank');
+    }
     setParams({}, { replace: true });
   }, [params, setParams, setDraft]);
+
+  // Keyboard and screen reader users land on each new step's question, once it has appeared.
+  const focusHeading = useCallback((el: HTMLHeadingElement | null) => { if (el && moved.current) el.focus({ preventScroll: true }); }, []);
+  useEffect(() => { nameField.current?.focus(); }, []);
 
   const ideas = thoughts.filter((t) => !t.moved || draft.ideas.includes(t.id));
   const plan = draft.plan;
@@ -51,21 +89,29 @@ export function NewProject() {
     addFiles(event.dataTransfer.files);
   };
 
-  const generate = () => {
-    if (!draft.name.trim()) {
+  const go = (next: number) => {
+    if (next > 0 && !draft.name.trim()) {
       setError({ message: 'Give your project a name', field: 'name' });
       nameField.current?.focus();
       return;
     }
+    setError(null);
+    voice.stop();
+    moved.current = true;
+    setStep(next);
+  };
+
+  const suggest = () => {
     const next = planFor(draft, thoughts).map((s) => row(s.phase, s.task));
     setPlan(next);
     setRemoved(null);
-    setStatus(`${next.length} phases suggested. Edit anything before you open the canvas.`);
-    // The material visibly flows into the new stages.
-    requestAnimationFrame(() => {
-      form.current?.querySelectorAll('[data-material]').forEach((el, i) => fly(level, el, planBox.current, i * 110));
-      planBox.current?.scrollIntoView({ block: 'start', behavior: level === 'full' ? 'smooth' : 'auto' });
-    });
+    setStatus(`${next.length} phases suggested. Change anything before you open the canvas.`);
+  };
+  const choose = (value: Start) => {
+    setStart(value);
+    if (value === 'blank') { setPlan([]); setStatus('No phases. The project opens as one canvas.'); }
+    if (value === 'own' && !plan.length) setPlan([row(), row()]);
+    if (value === 'suggest') suggest();
   };
 
   const move = (index: number, by: number) => {
@@ -92,128 +138,177 @@ export function NewProject() {
     const problem = planError(draft);
     if (problem) {
       setError(problem);
-      if (problem.field === 'name') nameField.current?.focus();
+      if (problem.field === 'name') { moved.current = true; setStep(0); }
       return;
     }
     const id = createProject();
-    notify('Your canvas is ready');
+    left.step = 0;
+    left.start = null;
+    notify('Your project is ready');
     navigate(`/project/${id}/canvas`);
   };
 
-  const material = draft.context.trim() || draft.files.length || draft.ideas.length;
+  const material = [draft.context.trim() && 'your notes', draft.files.length && `${draft.files.length} ${draft.files.length === 1 ? 'file' : 'files'}`, draft.ideas.length && `${draft.ideas.length} ${draft.ideas.length === 1 ? 'idea' : 'ideas'}`].filter(Boolean);
 
   return (
-    <>
-      <p className="eyebrow m-0">Start with what you have</p>
-      <h1 className="mt-3 mb-2">New <span className="aurora-text">project</span></h1>
-      <p className="mt-0 mb-8 text-muted">A name is enough. Add phases yourself, ask AI for a starting point, or just open a blank canvas.</p>
+    <div className="wizard">
+      <header className="wizard-head">
+        <p className="eyebrow">New project</p>
+        <ol className="wizard-steps" aria-label="Steps">
+          {steps.map((name, i) => (
+            <li key={name} data-state={i < step ? 'done' : i === step ? 'now' : 'later'} aria-current={i === step ? 'step' : undefined}>
+              <button type="button" onClick={() => go(i)} disabled={i > step && !draft.name.trim()}>
+                <span className="wizard-num" aria-hidden="true">{i < step ? <Icon name="check" size={12} /> : i + 1}</span>{name}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </header>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
-        <div ref={form} className="card grid grid-cols-[minmax(0,1fr)] gap-5 p-6">
-          <label className="grid gap-1 font-semibold">Project name
-            <input ref={nameField} className="field" placeholder="e.g. Studio founders newsletter" value={draft.name}
-              aria-invalid={error?.field === 'name'} aria-describedby={error?.field === 'name' ? 'form-error' : undefined}
-              onChange={(e) => { setDraft({ name: e.target.value }); setError(null); }} />
-          </label>
-          <label className="grid gap-1 font-semibold" data-material={draft.context.trim() ? '' : undefined}>
-            <span>Notes and links <span className="font-normal text-muted">(optional)</span></span>
-            <textarea className="field" rows={5} placeholder="Paste a brief, loose thoughts, or a few links…" value={draft.context}
-              onChange={(e) => setDraft({ context: e.target.value })} />
-          </label>
-          <label className="grid gap-1 font-semibold">Project type
-            <select className="field" value={draft.type} onChange={(e) => setDraft({ type: e.target.value })}>
-              {projectTypes.map((t) => <option key={t}>{t}</option>)}
-            </select>
-          </label>
-          {draft.type === 'Custom' && (
-            <label className="grid gap-1 font-semibold">Custom type
-              <input className="field" placeholder="e.g. Workshop" value={draft.custom} onChange={(e) => setDraft({ custom: e.target.value })} />
+      <AnimatePresence mode="wait" initial={false}>
+        {step === 0 && <Step key="step-0" index={0}>
+          <h1 id="step-0" ref={focusHeading} tabIndex={-1} className="outline-none">What are you starting?</h1>
+          <p className="sub">A name is enough. If there is more in your head, pour it out below, as messy as it is.</p>
+          <label className="sr-only" htmlFor="project-name">Project name</label>
+          <input id="project-name" ref={nameField} className="wizard-name" placeholder="e.g. Founders newsletter" value={draft.name}
+            aria-invalid={error?.field === 'name'} aria-describedby={error?.field === 'name' ? 'form-error' : undefined}
+            onChange={(e) => { setDraft({ name: e.target.value }); setError(null); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') go(1); }} />
+          <div className="mt-6 flex items-end justify-between gap-3">
+            <label htmlFor="project-dump" className="label">
+              <span>The brain dump <span className="hint">(optional)</span></span>
             </label>
-          )}
+            <button type="button" className={`btn btn-sm ${voice.listening ? 'btn-accent' : 'btn-ghost'}`} onClick={voice.toggle} disabled={!canDictate} aria-pressed={voice.listening}
+              title={canDictate ? undefined : 'Voice typing is not available in this browser'}>
+              {voice.listening ? <><Wave on /> Stop</> : <><Icon name="mic" size={14} /> Speak it</>}
+            </button>
+          </div>
+          <textarea id="project-dump" className="field dump mt-2" rows={6} placeholder="Notes, links, a brief, loose thoughts. Svaa keeps your words exactly as written, on the first canvas."
+            value={voice.listening && voice.interim ? `${draft.context}${draft.context ? ' ' : ''}${voice.interim}` : draft.context}
+            readOnly={voice.listening} onChange={(e) => setDraft({ context: e.target.value })} />
+          {voice.error && <p className="form-error mt-2 text-sm">{voice.error}</p>}
+        </Step>}
 
+        {step === 1 && <Step key="step-1" index={1}>
+          <h1 id="step-1" ref={focusHeading} tabIndex={-1} className="outline-none">Bring what you have</h1>
+          <p className="sub">Files and saved ideas land on the first canvas. You can skip this and add things later.</p>
           <label className={`drop ${over ? 'drop-over' : ''}`}
             onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
-            <strong>Attach files</strong>
-            <span className="text-sm text-muted">Choose or drop files here. Their contents stay on your device.</span>
+            <span className="drop-icon"><Icon name="upload" /></span>
+            <strong>Drop files here, or choose them</strong>
+            <span className="text-sm text-muted">PDFs, images, documents. Their contents stay on your device.</span>
             <input type="file" multiple className="sr-only" onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
           </label>
           {draft.files.length > 0 && (
-            <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Attached files">
-              <AnimatePresence initial={false}>
-                {draft.files.map((f) => (
-                  <motion.li key={f.name + f.size + f.lastModified} data-material="" className="chip"
-                    initial={level === 'full' ? { scale: 0.6, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }}>
-                    {f.preview && <img src={f.preview} alt="" className="size-6 rounded object-cover" />}
-                    <span className="min-w-0 truncate">{f.name}</span>
-                    <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setDraft({ files: draft.files.filter((x) => x !== f) })}>×</button>
-                  </motion.li>
-                ))}
-              </AnimatePresence>
+            <ul className="mt-3 flex list-none flex-wrap gap-2 p-0" aria-label="Attached files">
+              {draft.files.map((f) => (
+                <li key={f.name + f.size + f.lastModified} className="file-chip">
+                  {f.preview ? <img src={f.preview} alt="" className="size-6 rounded object-cover" /> : <Icon name="doc" size={15} />}
+                  <span className="min-w-0 truncate">{f.name}</span>
+                  <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setDraft({ files: draft.files.filter((x) => x !== f) })}><Icon name="x" size={14} /></button>
+                </li>
+              ))}
             </ul>
           )}
 
-          <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
-            <legend className="mb-2 font-semibold">Saved ideas {draft.ideas.length > 0 && <span className="text-accent">({draft.ideas.length} selected)</span>}</legend>
+          <fieldset className="mt-8 grid min-w-0 gap-2 border-0 p-0">
+            <legend className="mb-3 font-medium">From your ideas {draft.ideas.length > 0 && <span className="tag tag-accent ml-1">{draft.ideas.length} selected</span>}</legend>
             {ideas.map((t) => {
               const checked = draft.ideas.includes(t.id);
               return (
-                <label key={t.id} className="pick" data-material={checked ? '' : undefined}>
-                  <input type="checkbox" checked={checked}
-                    onChange={() => setDraft({ ideas: checked ? draft.ideas.filter((id) => id !== t.id) : [...draft.ideas, t.id] })} />
-                  <span>{t.text}</span>
+                <label key={t.id} className="pick">
+                  <span className="check"><input type="checkbox" checked={checked}
+                    onChange={() => setDraft({ ideas: checked ? draft.ideas.filter((id) => id !== t.id) : [...draft.ideas, t.id] })} /></span>
+                  <span className="min-w-0"><span className="block">{t.text}</span><span className="text-xs text-muted">{t.tag} · {t.date}</span></span>
                 </label>
               );
             })}
-            {!ideas.length && <p className="m-0 text-muted">Your idea inbox is empty.</p>}
+            {!ideas.length && <p className="text-sm text-muted">Your idea inbox is empty.</p>}
           </fieldset>
-        </div>
+        </Step>}
 
-        <section ref={planBox} className="card card-glow min-w-0 scroll-mt-24 p-6" aria-labelledby="steps-title">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="steps-title" className="m-0">Project steps <span className="font-sans text-base font-normal text-muted">(optional)</span></h2>
-            <button className="btn" onClick={generate}>{plan.length ? 'Regenerate with AI' : 'Generate with AI'}</button>
+        {step === 2 && <Step key="step-2" index={2}>
+          <h1 id="step-2" ref={focusHeading} tabIndex={-1} className="outline-none">How should it start?</h1>
+          <p className="sub">Nothing here is final. Phases can be renamed, reordered or removed at any time.</p>
+          <div className="start-options" role="radiogroup" aria-label="How the project starts">
+            {starts.map(([key, icon, title, text]) => (
+              <button key={key} type="button" role="radio" aria-checked={start === key} className="start-option" onClick={() => choose(key)}>
+                <span className="start-icon"><Icon name={icon} /></span>
+                <strong>{title}</strong>
+                <span className="text-sm text-muted">{text}</span>
+              </button>
+            ))}
           </div>
-          <p className="text-sm text-muted">AI is simulated: its plan comes from templates matched to your words.</p>
           <p className="sr-only" role="status">{status}</p>
 
-          {plan.length > 1 && <Thread className="mb-4" stages={plan.map((s, i) => s.phase.trim() || `Phase ${i + 1}`)} current={0} />}
-          {!plan.length && <p className="plan-empty">{material ? 'Your material will be waiting on the canvas.' : 'No phases yet, and none needed.'} Add your own, or ask AI to suggest some.</p>}
+          {start === 'suggest' && (
+            <div className="mt-6 flex flex-wrap items-end gap-3">
+              <label className="label min-w-48 flex-1">Kind of project
+                <select className="field" value={draft.type} onChange={(e) => setDraft({ type: e.target.value })}>
+                  {projectTypes.map((t) => <option key={t}>{t}</option>)}
+                </select>
+              </label>
+              {draft.type === 'Custom' && (
+                <label className="label min-w-48 flex-1">Custom type
+                  <input className="field" placeholder="e.g. Workshop" value={draft.custom} onChange={(e) => setDraft({ custom: e.target.value })} />
+                </label>
+              )}
+              <button type="button" className="btn" onClick={suggest}><Icon name="refresh" size={15} /> Suggest again</button>
+            </div>
+          )}
 
-          <ol className="m-0 grid list-none gap-3 p-0">
-            <AnimatePresence initial={false} mode="popLayout">
-              {plan.map((s, i) => (
-                <motion.li key={s.id} layout={level === 'full'} className="plan-row"
-                  initial={level === 'off' ? false : { opacity: 0, x: level === 'full' ? -40 : 0 }}
-                  animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}
-                  transition={{ delay: level === 'full' ? i * 0.09 : 0, duration: 0.35 }}>
-                  <span className="aurora-text font-serif text-xl" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                  <div className="grid min-w-0 gap-2">
-                    <input className="field font-semibold" aria-label={`Phase ${i + 1} name`} placeholder="Phase name" value={s.phase}
-                      onChange={(e) => setPlan(plan.map((x) => (x.id === s.id ? { ...x, phase: e.target.value } : x)))} />
-                    <input className="field" aria-label={`Phase ${i + 1} next step`} placeholder="Next step (optional)" value={s.task}
-                      onChange={(e) => setPlan(plan.map((x) => (x.id === s.id ? { ...x, task: e.target.value } : x)))} />
-                    <div className="flex gap-2">
-                      <button className="btn btn-icon" aria-label={`Move phase ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                      <button className="btn btn-icon" aria-label={`Move phase ${i + 1} down`} disabled={i === plan.length - 1} onClick={() => move(i, 1)}>↓</button>
-                      <button className="btn btn-icon ml-auto" aria-label={`Remove phase ${i + 1}`} onClick={() => remove(i)}>×</button>
-                    </div>
-                  </div>
-                </motion.li>
-              ))}
-            </AnimatePresence>
-          </ol>
+          {start !== 'blank' && (
+            <div className="mt-6">
+              {start === 'suggest' && <p className="mb-3 text-xs text-muted">Svaa AI is simulated in this demo: suggestions come from templates matched to your words.</p>}
+              <ol className="grid list-none gap-2 p-0" aria-label="Phases">
+                <AnimatePresence initial={false} mode="popLayout">
+                  {plan.map((s, i) => (
+                    <motion.li key={s.id} layout={level === 'full'} className="plan-row"
+                      initial={level === 'off' ? false : { opacity: 0, y: level === 'full' ? 6 : 0 }}
+                      animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                      transition={{ delay: level === 'full' ? i * 0.05 : 0, duration: 0.25 }}>
+                      <span className="plan-num" aria-hidden="true">{i + 1}</span>
+                      <div className="grid min-w-0 flex-1 gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+                        <input className="field font-medium" aria-label={`Phase ${i + 1} name`} placeholder="Phase name" value={s.phase}
+                          onChange={(e) => setPlan(plan.map((x) => (x.id === s.id ? { ...x, phase: e.target.value } : x)))} />
+                        <input className="field" aria-label={`Phase ${i + 1} first step`} placeholder="First step (optional)" value={s.task}
+                          onChange={(e) => setPlan(plan.map((x) => (x.id === s.id ? { ...x, task: e.target.value } : x)))} />
+                      </div>
+                      <div className="flex gap-0.5">
+                        <button className="btn btn-ghost btn-icon btn-sm" aria-label={`Move phase ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="arrowUp" size={15} /></button>
+                        <button className="btn btn-ghost btn-icon btn-sm" aria-label={`Move phase ${i + 1} down`} disabled={i === plan.length - 1} onClick={() => move(i, 1)}><Icon name="arrowUp" size={15} className="rotate-180" /></button>
+                        <button className="btn btn-ghost btn-icon btn-sm" aria-label={`Remove phase ${i + 1}`} onClick={() => remove(i)}><Icon name="x" size={15} /></button>
+                      </div>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ol>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className="btn btn-sm" onClick={() => setPlan([...plan, row()])}><Icon name="plus" size={15} /> Add phase</button>
+                {removed && <button className="btn btn-ghost btn-sm" onClick={undo}><Icon name="undo" size={15} /> Undo remove</button>}
+              </div>
+            </div>
+          )}
+          {start === 'blank' && (
+            <div className="empty mt-6 text-left">
+              <p className="font-medium text-ink">One open canvas, called “Ideas”.</p>
+              <p className="mt-1 text-sm">{material.length ? `${material.join(', ').replace(/, ([^,]*)$/, ' and $1')} will be waiting on it.` : 'Double-click anywhere on it to start writing.'}</p>
+            </div>
+          )}
+        </Step>}
+      </AnimatePresence>
 
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button className="btn" onClick={() => setPlan([...plan, row()])}><Icon name="plus" /> Add phase</button>
-            {removed && <button className="btn" onClick={undo}>Undo remove</button>}
-          </div>
-          {error && <p id="form-error" role="alert" className="form-error">{error.message}</p>}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <span className="text-sm text-muted">{plan.length ? `${plan.length} ${plan.length === 1 ? 'phase' : 'phases'}` : 'You can add phases later'}</span>
-            <button className="btn btn-primary" onClick={create}>{plan.length ? 'Open project canvas →' : 'Open blank canvas →'}</button>
-          </div>
-        </section>
-      </div>
-    </>
+      {error && <p id="form-error" role="alert" className="form-error mt-6">{error.message}</p>}
+
+      <footer className="wizard-foot">
+        {step > 0 ? <button className="btn btn-ghost" onClick={() => go(step - 1)}><Icon name="arrowLeft" size={16} /> Back</button> : <span />}
+        <div className="flex flex-wrap items-center gap-2">
+          {step < 2 && <span className="hint hide-small">{step === 0 ? 'Only a name is needed' : material.length ? `Bringing ${material.join(', ')}` : 'Nothing added yet'}</span>}
+          {step < 2
+            ? <button className="btn btn-primary btn-lg" onClick={() => go(step + 1)}>Continue <Icon name="arrow" size={16} /></button>
+            : <button className="btn btn-primary btn-lg" onClick={create}>{plan.some((r) => r.phase.trim() || r.task.trim()) ? 'Create project' : 'Open blank canvas'} <Icon name="arrow" size={16} /></button>}
+        </div>
+      </footer>
+    </div>
   );
 }

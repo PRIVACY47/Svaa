@@ -28,7 +28,7 @@ export function useAppearance(): { theme: Theme; motion: Motion } {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.dataset.motion = motion;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b0716' : '#faf7ff');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0a0c13' : '#f1f2f6');
   }, [theme, motion]);
 
   return { theme, motion };

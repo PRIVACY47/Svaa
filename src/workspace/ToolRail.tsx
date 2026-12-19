@@ -15,11 +15,11 @@ function RailButton({ label, icon, pressed, disabled, onClick }: {
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
         <button type="button" className="tool" aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
-          <Icon name={icon} size={19} />
+          <Icon name={icon} size={18} />
         </button>
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content className="tool-tip" side="left" sideOffset={8}>{label}</Tooltip.Content>
+        <Tooltip.Content className="tool-tip" side="right" sideOffset={10}>{label}</Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
   );

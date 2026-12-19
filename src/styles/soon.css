@@ -1,0 +1,25 @@
+/* Coming soon: the mark runs across the page, and its last stretch is still to be drawn. */
+@layer components {
+  .soon { position: relative; isolation: isolate; display: grid; place-items: center; min-height: calc(100svh - var(--bar-h)); padding: 4rem clamp(1rem, 4vw, 2.5rem); overflow: hidden; text-align: center; }
+  .soon-words { display: grid; justify-items: center; padding: 3rem 1.5rem; background: radial-gradient(closest-side, var(--bg) 62%, transparent); }
+  .soon .page-title { margin-top: 0; }
+  .soon .page-sub { max-width: 32rem; text-wrap: balance; }
+  .soon .hero-actions { justify-content: center; margin-top: 2rem; }
+  .soon-mark { position: absolute; left: 50%; top: 50%; z-index: -1; width: min(84vw, 78rem); height: auto; translate: -50% -50%; overflow: visible; }
+  .soon-mark path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .soon-rest { stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: .1 11; opacity: .7; }
+  .soon-drawn { stroke-width: 3; }
+  .soon-mark .soon-drawn { vector-effect: none; stroke-width: .045; stroke-dasharray: 80 100; animation: soon-draw 1.8s var(--ease) both; }
+  .soon-end { fill: var(--bg); stroke: var(--thread-b); stroke-width: .045; }
+  @keyframes soon-draw { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
+  :root[data-motion='calm'] .soon-mark .soon-drawn { animation-name: fade; }
+  @media (max-width: 1023px) {
+    /* With less room the mark sits whole above the words, instead of running behind them. */
+    .soon { align-content: center; gap: 2.5rem; }
+    .soon-mark { position: static; width: clamp(12rem, 56vw, 24rem); translate: none; }
+    .soon-mark .soon-drawn, .soon-end { stroke-width: .16; }
+    .soon-mark circle { r: .32; }
+    .soon-rest { stroke-dasharray: .1 7; }
+    .soon-words { width: 100%; padding: 0; background: none; }
+  }
+}

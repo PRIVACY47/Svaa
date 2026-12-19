@@ -11,7 +11,9 @@ export interface Card {
   preview?: string;
 }
 export interface Stage { name: string; state: string }
-export interface Step { name: string; stage: string; done: boolean; quickWin?: boolean }
+export interface SubStep { name: string; done: boolean }
+/** A step can be split into smaller sub-steps. They are optional. */
+export interface Step { name: string; stage: string; done: boolean; quickWin?: boolean; subs?: SubStep[] }
 export interface Project {
   id: string;
   title: string;

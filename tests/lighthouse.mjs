@@ -4,7 +4,7 @@ import * as chromeLauncher from 'chrome-launcher';
 import lighthouse, { desktopConfig } from 'lighthouse';
 
 const runs = Number(process.argv[2] ?? 1);
-const pages = [['landing', '/'], ['home', '/#/home'], ['canvas', '/#/project/aster/canvas']];
+const pages = [['landing', '/'], ['home', '/#/home'], ['canvas', '/#/project/ledgerly/canvas']];
 const chrome = await chromeLauncher.launch({ chromeFlags: ['--headless=new'] });
 const score = (c) => Math.round(c.score * 100);
 
