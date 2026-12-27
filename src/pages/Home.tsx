@@ -1,355 +1,394 @@
-import { motion } from 'motion/react';
-import { useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Guidance, PlaceIdea } from '../components/HomeDialogs';
+import { focusBar } from '../components/Bar';
 import { Icon } from '../components/Icon';
-import { PhaseTrack } from '../components/Thread';
+import { css, Menu, MiniCanvas, PhaseLine, Ring } from '../components/Parts';
 import { useMotionLevel } from '../lib/appearance';
+import { asAction, bridges, cardPath, nextSteps } from '../lib/ask';
 import { entrance } from '../lib/entrance';
-import { currentStage, openSteps, progress } from '../lib/project';
-import { archetypes } from '../lib/seed';
-import { useStore } from '../lib/store';
-import type { Project, Step } from '../lib/types';
+import { useMedia } from '../lib/media';
+import { archetypes, styleIds } from '../lib/seed';
+import { firstName, fits, suggest } from '../lib/sort';
+import { personName, useDefaults, useStore } from '../lib/store';
+import { daysBetween, forDay, onDay, when } from '../lib/time';
+import { useWorld } from '../lib/useWorld';
 import { greeting, workStyles } from '../lib/workStyles';
+import { log, openSteps, phaseOf, toggleStep, toggleSub, waitingOn } from '../lib/work';
+import type { Card, Phase, Project, WorkStyle } from '../lib/types';
+import '../styles/home-app.css';
 
-type View = 'canvas' | 'checklist' | 'document';
-type Open = (p: Project, view?: View, stage?: number) => void;
+type Step = { project: Project; card: Card; phase: Phase };
+const ProjectLink = ({ project, children }: { project: Project; children: ReactNode }) => <Link to={`/project/${project.id}`} className={`into hue-${project.hue}`}>{children}</Link>;
 
-const phaseFor = (p: Project, step?: Step) => {
-  const index = p.stages.findIndex((s) => s.name === step?.stage);
-  return index < 0 ? currentStage(p) : index;
-};
+/** Ticks a step off, and lets you take it back. */
+function useFinish() {
+  const { change, notify, mark } = useStore.getState();
+  return ({ project, card }: Step) => {
+    const undo = mark();
+    change(project.id, (p) => toggleStep(p, card.id), `You finished “${card.title}”`);
+    notify('Done. That’s one more behind you.', undo);
+  };
+}
+/** What was said on the call a step came from. */
+function useSaid(card?: Card) {
+  return useStore((s) => { const call = card?.from && s.calls.find((c) => c.id === card.from!.call); const line = call?.lines.find((l) => l.id === card!.from!.line); return line && call ? `${line.speaker === 'me' ? 'You' : call.other || 'They'}|${line.text}|/notes/${call.id}?line=${line.id}` : ''; }).split('|');
+}
 
-/** Items arrive one after another, briefly. */
-function useRise() {
+/* ------------------------------------------------------------------ Lightning Starter: one step you can finish */
+
+function Lightning({ steps }: { steps: Step[] }) {
+  const finish = useFinish();
   const level = useMotionLevel();
-  return (index: number) => entrance(level, index);
-}
-
-function Meter({ p }: { p: Project }) {
-  return (
-    <span className="flex items-center gap-2.5 text-xs text-muted">
-      <span className="bar flex-1" role="progressbar" aria-valuenow={progress(p)} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.title} progress`}>
-        <span style={{ width: `${progress(p)}%` }} />
-      </span>
-      {progress(p)}%
-    </span>
-  );
-}
-
-function Tile({ p, open, steps = 1 }: { p: Project; open: Open; steps?: number }) {
-  const next = openSteps(p).slice(0, steps);
-  return (
-    <button type="button" className="card tile" onClick={() => open(p)}>
-      <span className="flex items-center justify-between gap-2">
-        <span className="tag">{p.stages[currentStage(p)].name}</span>
-        <Icon name="arrow" size={15} className="tile-go" />
-      </span>
-      <strong className="tile-title">{p.title}</strong>
-      {next.map((s) => <span key={s.name} className="text-sm text-muted">Next · {s.name}</span>)}
-      {!next.length && <span className="text-sm text-muted">No open steps</span>}
-      <Meter p={p} />
-    </button>
-  );
-}
-
-function ProjectRows({ items, open }: { items: Project[]; open: Open }) {
-  if (!items.length) return <p className="text-sm text-muted">Your other projects will appear here.</p>;
-  return (
-    <ul className="divide m-0 list-none p-0">
-      {items.map((p) => (
-        <li key={p.id}>
-          <button type="button" className="row-link" onClick={() => open(p)}>
-            <span className="min-w-0"><span className="row-title block truncate font-medium">{p.title}</span><span className="text-sm text-muted">{p.stages[currentStage(p)].name} · {progress(p)}%</span></span>
-            <Icon name="chevronRight" size={16} className="row-go" />
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const Columns = ({ children }: { children: ReactNode }) => (
-  <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">{children}</div>
-);
-
-function Lightning({ last, projects, open }: { last: Project; projects: Project[]; open: Open }) {
-  const rise = useRise();
-  const moving = [last, ...projects.filter((p) => p.id !== last.id)].filter((p) => openSteps(p).length);
-  const p = moving[0] ?? last;
-  const next = openSteps(p)[0];
-  const phase = phaseFor(p, next);
-  const wins = moving.flatMap((item) => openSteps(item).filter((s) => s.quickWin && s !== next).map((step) => ({ item, step })));
-
+  const projects = useStore((s) => s.projects);
+  const { change } = useStore.getState();
+  const [skip, setSkip] = useState(0);
+  const now = steps[skip % Math.max(1, steps.length)];
+  const [who, said, to] = useSaid(now?.card);
+  const wins = projects.filter((p) => !p.parked).flatMap((project) => openSteps(project).filter(({ card }) => card.quick && !card.who && card.id !== now?.card.id).map((x) => ({ project, ...x }))).slice(0, 4);
+  if (!now) return <Nothing />;
   return (
     <>
-      <Columns>
-        <motion.section {...rise(0)} className="focus-card" aria-labelledby="focus-title">
-          <p className="eyebrow">Start here · {p.title}</p>
-          <h2 id="focus-title" className="focus-title">{next?.name ?? 'All caught up'}</h2>
-          <p className="mt-2 text-muted">{p.stages[phase].name} phase · about 20 minutes</p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <button className="btn btn-primary" onClick={() => open(p, next ? 'checklist' : 'canvas', phase)}>
-              {next ? 'Start this step' : 'Open canvas'} <Icon name="arrow" size={16} />
-            </button>
-            <button className="btn btn-ghost" onClick={() => open(p, 'canvas', phase)}>Open the canvas</button>
-          </div>
-        </motion.section>
-        <motion.aside {...rise(1)} className="card p-5" aria-labelledby="wins-title">
-          <h2 id="wins-title" className="mb-1 flex items-center gap-2"><Icon name="zap" size={16} /> Quick wins</h2>
-          <p className="mb-2 text-sm text-muted">Small steps that keep things moving.</p>
-          <ul className="divide m-0 list-none p-0">
-            {wins.map(({ item, step }) => (
-              <li key={item.id + step.name}>
-                <button type="button" className="row-link" onClick={() => open(item, 'checklist', phaseFor(item, step))}>
-                  <span className="min-w-0"><span className="row-title block font-medium">{step.name}</span><span className="text-sm text-muted">{item.title}</span></span>
-                  <Icon name="chevronRight" size={16} className="row-go" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {!wins.length && <p className="text-sm text-muted">No quick wins left. Your next step is ready when you are.</p>}
-        </motion.aside>
-      </Columns>
-      <motion.section {...rise(2)} className="mt-10" aria-labelledby="motion-title">
-        <div className="section-head"><h2 id="motion-title">Projects in motion</h2><Link to="/projects" className="link text-sm">All projects</Link></div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {moving.map((item) => <Tile key={item.id} p={item} open={open} />)}
-        </div>
-        {!moving.length && <p className="text-muted">No projects have open steps.</p>}
-      </motion.section>
-    </>
-  );
-}
-
-function Deep({ p, projects, open }: { p: Project; projects: Project[]; open: Open }) {
-  const rise = useRise();
-  const i = currentStage(p);
-  const stage = p.stages[i];
-  const cards = p.nodes[i] ?? [];
-  const note = cards.find((n) => n.type === 'note' && n.content.trim()) ?? cards.find((n) => n.type === 'idea' && n.content.trim());
-  const steps = p.steps.filter((s) => s.stage === stage.name);
-  return (
-    <Columns>
-      <motion.section {...rise(0)} className="card card-lift reading" aria-labelledby="resume-title">
-        <p className="eyebrow">Resume your session · {stage.name}</p>
-        <h2 id="resume-title" className="reading-title">{p.title}</h2>
-        <hr className="my-6 border-line" />
-        <h3 className="mb-2">{note?.title ?? 'Project brief'}</h3>
-        <p className="reading-body">{note?.content ?? p.description}</p>
-        <button className="btn btn-primary mt-7" onClick={() => open(p, 'document')}>Resume reading <Icon name="arrow" size={16} /></button>
-      </motion.section>
-      <motion.aside {...rise(1)} className="grid gap-5">
-        <div className="card p-5">
-          <h2 className="mb-1">Session</h2>
-          <p className="text-sm text-muted">{stage.name} · {steps.filter((s) => s.done).length} of {steps.length} steps done</p>
-          <div className="mt-4"><Meter p={p} /></div>
-        </div>
-        <div className="card px-5 py-3">
-          <h2 className="pt-2">Other projects</h2>
-          <ProjectRows items={projects.filter((x) => x.id !== p.id)} open={open} />
-        </div>
-      </motion.aside>
-    </Columns>
-  );
-}
-
-function Branching({ projects, open, onPlace }: { projects: Project[]; open: Open; onPlace: (id: string) => void }) {
-  const rise = useRise();
-  const navigate = useNavigate();
-  const loose = useStore((s) => s.thoughts).filter((t) => !t.moved);
-  return (
-    <Columns>
-      <section className="min-w-0" aria-labelledby="threads-title">
-        <h2 id="threads-title" className="mb-4">Ideas on your canvases</h2>
-        <div className="grid gap-4">
-          {projects.map((p, i) => {
-            const ideas = Object.entries(p.nodes).flatMap(([stage, cards]) => cards.filter((c) => c.type === 'idea').map((card) => ({ card, stage: Number(stage) })));
-            return (
-              <motion.div key={p.id} {...rise(i)} className="card p-5">
-                <button type="button" className="row-link py-0!" onClick={() => open(p)}>
-                  <Icon name="branch" size={16} /><span className="row-title font-medium">{p.title}</span><Icon name="chevronRight" size={16} className="row-go" />
-                </button>
-                <ul className="branch-list">
-                  {ideas.map(({ card, stage }) => (
-                    <li key={card.id}>
-                      <button type="button" className="branch-leaf" onClick={() => { open(p, 'canvas', stage); navigate(`/project/${p.id}/canvas?card=${card.id}`); }}>
-                        {card.title} <span className="text-xs text-muted">· {p.stages[stage]?.name}</span>
-                      </button>
-                    </li>
-                  ))}
-                  {!ideas.length && <li className="text-sm text-muted">No ideas linked yet</li>}
-                </ul>
-              </motion.div>
-            );
-          })}
-        </div>
-      </section>
-      <motion.aside {...rise(1)} className="card p-5" aria-labelledby="place-title">
-        <h2 id="place-title" className="mb-1">Ideas to place</h2>
-        <p className="mb-2 text-sm text-muted">Waiting for a home, when you are ready.</p>
-        {loose.slice(0, 3).map((t) => (
-          <article key={t.id} className="border-t border-line py-4">
-            <p className="text-sm">{t.text}</p>
-            <button className="btn btn-sm mt-3" onClick={() => onPlace(t.id)}>Add to a canvas</button>
-          </article>
-        ))}
-        {!loose.length && <p className="text-sm text-muted">Your idea inbox is clear.</p>}
-        <Link to="/thoughts" className="link text-sm">Open Ideas</Link>
-      </motion.aside>
-    </Columns>
-  );
-}
-
-const filters: Record<string, (p: Project) => boolean> = {
-  Active: (p) => progress(p) < 100,
-  'In progress': (p) => progress(p) < 100 && p.status === 'In motion',
-  'Gathering context': (p) => progress(p) < 100 && p.status === 'Exploring',
-  Waiting: (p) => p.status === 'Waiting',
-  All: () => true,
-};
-
-function Visual({ p, projects, open }: { p: Project; projects: Project[]; open: Open }) {
-  const rise = useRise();
-  const [filter, setFilter] = useState('Active');
-  const items = projects.filter(filters[filter]);
-  const steps = openSteps(p);
-  return (
-    <>
-      <motion.section {...rise(0)} className="card card-lift mb-8 grid grid-cols-1 gap-6 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center" aria-labelledby="continue-title">
-        <div className="min-w-0">
-          <p className="eyebrow">Continue here · {p.stages[currentStage(p)].name}</p>
-          <h2 id="continue-title" className="focus-title">{p.title}</h2>
-          <PhaseTrack className="mt-5" stages={p.stages.map((s) => s.name)} current={currentStage(p)} />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-4 md:flex-col md:items-end md:gap-3 md:text-right">
-          <span><strong className="stat">{steps.length}</strong> <span className="text-sm text-muted">open steps</span></span>
-          <span><strong className="stat">{progress(p)}%</strong> <span className="text-sm text-muted">complete</span></span>
-          <button className="btn btn-primary" onClick={() => open(p)}>Open canvas <Icon name="arrow" size={16} /></button>
-        </div>
-      </motion.section>
-      <section aria-label="Projects">
-        <div className="section-head flex-wrap">
-          <h2>All projects</h2>
-          <div className="tabs" role="group" aria-label="Project status">
-            {Object.keys(filters).map((name) => (
-              <button key={name} type="button" aria-pressed={name === filter} onClick={() => setFilter(name)}>{name}</button>
-            ))}
-          </div>
-        </div>
-        <p className="sr-only" role="status">{items.length} projects shown</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item, i) => <motion.div key={item.id} {...rise(i + 1)} className="grid"><Tile p={item} open={open} steps={2} /></motion.div>)}
-        </div>
-        {!items.length && (
-          <div className="empty"><p>No projects in this group.</p><button className="btn btn-sm mt-3" onClick={() => setFilter('All')}>Show all projects</button></div>
+      <div className="h-start-row">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.section key={now.card.id} className={`h-start hue-${now.project.hue}`} aria-labelledby="start-title" {...(level !== 'off' && { initial: { opacity: 0, y: level === 'full' ? 10 : 0 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.22 } })}>
+            <p className="h-from"><i className="light" aria-hidden="true" />Start here<span>{now.project.name}{now.card.by && `, by ${forDay(now.card.by).toLowerCase().replace(/^\w/, (c) => (/today|tomorrow/i.test(forDay(now.card.by!)) ? c : c.toUpperCase()))}`}</span></p>
+            <h2 id="start-title">{now.card.title}</h2>
+            {said && <p className="h-said"><Link to={to}>{who}</Link> “{said}”</p>}
+            {!!now.card.subs?.length && (
+              <ul className="h-subs">
+                {now.card.subs.map((s) => (
+                  <li key={s.id}><label className="check"><input type="checkbox" checked={s.done} onChange={() => change(now.project.id, (p) => toggleSub(p, now.card.id, s.id))} /><span className={s.done ? 'done-text' : ''}>{s.name}</span></label></li>
+                ))}
+              </ul>
+            )}
+            <div className="h-go">
+              <Link to={cardPath(now.project, now.card.id)} className="btn btn-primary btn-lg">Open it <Icon name="arrow" size={16} /></Link>
+              <button type="button" className="btn btn-lg" onClick={() => { finish(now); setSkip(0); }}><Icon name="check" size={16} /> Done</button>
+              {steps.length > 1 && <button type="button" className="btn btn-ghost btn-lg" onClick={() => setSkip(skip + 1)}>Something else</button>}
+            </div>
+          </motion.section>
+        </AnimatePresence>
+        {wins.length > 0 && (
+          <section className="h-wins" aria-labelledby="wins-title">
+            <h2 id="wins-title">Quick wins</h2>
+            <ul>
+              {wins.map((w) => (
+                <li key={w.card.id}>
+                  <button type="button" className={`tick hue-${w.project.hue}`} aria-label={`Mark “${w.card.title}” as done`} onClick={() => finish(w)}><Icon name="check" size={13} /></button>
+                  <Link to={cardPath(w.project, w.card.id)}>{w.card.title}<span>{w.project.name}</span></Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-      </section>
+      </div>
+      <InMotion />
     </>
   );
 }
 
-function Organizer({ p, projects, open, onGuide }: { p: Project; projects: Project[]; open: Open; onGuide: () => void }) {
-  const rise = useRise();
-  const step = openSteps(p)[0];
+/** Every open project on one line: where it is, and what comes next. */
+function InMotion() {
+  const projects = useStore((s) => s.projects);
+  const rows = projects.filter((p) => !p.parked).map((project) => ({ project, next: nextSteps([project])[0] }));
   return (
-    <div className="mx-auto max-w-2xl">
-      <motion.section {...rise(0)} className="focus-card text-center" aria-labelledby="return-title">
-        <p className="eyebrow">Return here · {p.stages[currentStage(p)].name}</p>
-        <h2 id="return-title" className="focus-title">{p.title}</h2>
-        <p className="mx-auto mt-3 max-w-md text-muted">{p.description}</p>
-        <div className="mx-auto mt-7 max-w-sm rounded-xl bg-surface p-4 text-left shadow-sm">
-          <p className="eyebrow mb-1">One small step</p>
-          <p className="font-medium">{step?.name ?? 'Take a look back'}</p>
-          <p className="mt-1 text-sm text-muted">{step ? 'You can leave the rest for later.' : 'Your steps are done. Revisit the canvas whenever you like.'}</p>
-        </div>
-        <div className="mt-7 flex flex-wrap justify-center gap-2">
-          <button className="btn btn-primary" onClick={() => open(p)}>Continue gently <Icon name="arrow" size={16} /></button>
-          <button className="btn btn-ghost" onClick={onGuide}><Icon name="sparkles" size={16} /> What should I do next?</button>
-        </div>
-      </motion.section>
-      <motion.section {...rise(1)} className="mt-10" aria-labelledby="waiting-title">
-        <h2 id="waiting-title" className="mb-1">Waiting softly</h2>
-        <p className="mb-2 text-sm text-muted">Still here when you want them.</p>
-        <ProjectRows items={projects.filter((x) => x.id !== p.id)} open={open} />
-      </motion.section>
+    <section className="h-motion" aria-labelledby="motion-title">
+      <h2 id="motion-title">In motion</h2>
+      <ul>
+        {rows.map(({ project, next }) => (
+          <li key={project.id}>
+            <Link to={`/project/${project.id}`}>
+              <strong>{project.name}<span>{project.company}</span></strong>
+              <PhaseLine project={project} names={false} />
+              <span className="h-next">{next ? next.card.title : 'No open steps'}</span>
+              <time>{when(project.opened)}</time>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ Deep Diver: the page you left open */
+
+function Deep({ project }: { project: Project }) {
+  const phase = phaseOf(project);
+  const calls = useStore((s) => s.calls);
+  const others = useStore((s) => s.projects).filter((p) => p.id !== project.id && !p.parked);
+  const next = nextSteps([project])[0];
+  const call = calls.find((c) => c.project === project.id);
+  const heart = phase.cards.find((c) => c.type === 'decision') ?? phase.cards.find((c) => c.type === 'note');
+  const linked = heart && call ? call.kept.find((k) => k.placed?.card === heart.id) : undefined;
+  const line = linked && call!.lines.find((l) => l.id === linked.line);
+  return (
+    <>
+      <div className="h-deep">
+        <section className={`h-page hue-${project.hue}`} aria-label={`Where you were in ${project.name}`}>
+          <p className="h-place">{phase.name}<time>{when(project.note?.at ?? project.opened)}</time></p>
+          {project.note
+            ? <p className="h-note">{project.note.text}</p>
+            : heart && <p className="h-note">{heart.title}. {heart.text}</p>}
+          {project.note && heart && <p className="h-heart"><Link to={cardPath(project, heart.id)}><mark>{heart.title}.</mark></Link> {line ? <>{line.speaker === 'me' ? 'You' : call!.other} said “{line.text}”</> : heart.text}</p>}
+          <Link to={`/project/${project.id}`} className="btn btn-primary btn-lg">Carry on <Icon name="arrow" size={16} /></Link>
+        </section>
+        <aside className="h-margin" aria-label="Close at hand">
+          {next && <Link to={cardPath(project, next.card.id)}><span>Next</span>{next.card.title}</Link>}
+          {call && <Link to={`/notes/${call.id}`}><span>{when(call.at)}</span>{call.title}</Link>}
+          {project.files.slice(0, 2).map((f) => <Link key={f.id} to={`/project/${project.id}/files`}><span>File</span>{f.name}</Link>)}
+          {phase.cards.filter((c) => c.type === 'question').slice(0, 1).map((c) => <Link key={c.id} to={cardPath(project, c.id)}><span>Still open</span>{c.title}</Link>)}
+        </aside>
+      </div>
+      {others.length > 0 && <p className="h-later">Out of the way for now {others.map((p) => <Link key={p.id} to={`/project/${p.id}`}>{p.name}</Link>)}</p>}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Branching Thinker: what connects */
+
+interface Node { id: string; title: string; to: string; kind: 'root' | 'card' | 'step' | 'loose'; hue: string; x: number; y: number }
+function useWeb() {
+  const world = useWorld();
+  return useMemo(() => {
+    const open = world.projects.filter((p) => !p.parked);
+    const pairs = bridges(open, 3);
+    // A loose idea that talks about two projects joins them, too.
+    const loose = world.ideas.filter((i) => !i.home).flatMap((idea) => {
+      const [a, b] = fits(idea.text, open, world.people);
+      return a && b && b.score > 2 && b.score > a.score * 0.72 ? [{ idea, a: a.project, b: b.project }] : [];
+    }).slice(0, 1);
+    // Projects that meet are drawn next to each other.
+    const order: Project[] = [];
+    const add = (p: Project, near?: Project) => { if (order.includes(p)) return; const at = near ? order.indexOf(near) : -1; if (at < 0 || at === order.length - 1) order.push(p); else order.splice(at === 0 ? 0 : at + 1, 0, p); };
+    pairs.forEach(({ a, b }) => { add(a.project); add(b.project, a.project); });
+    loose.forEach(({ a, b }) => { add(a); add(b, a); });
+    [...open].sort((a, b) => b.opened - a.opened).forEach((p) => add(p));
+    const rows = order.slice(0, 5);
+    return { pairs, loose, rows };
+  }, [world]);
+}
+
+function Branching() {
+  const { pairs, loose, rows } = useWeb();
+  const wide = useMedia('(min-width: 1000px)');
+  const meets = pairs.length + loose.length;
+  if (!wide) {
+    return (
+      <div className="h-meet">
+        {pairs.map(({ a, b, shared }) => (
+          <div key={a.card.id + b.card.id} className="h-pair">
+            <Link to={cardPath(a.project, a.card.id)} className={`h-node hue-${a.project.hue}`}><span>{a.project.name}</span>{a.card.title}</Link>
+            <p aria-hidden="true">{shared.slice(0, 2).join(', ')}</p>
+            <Link to={cardPath(b.project, b.card.id)} className={`h-node hue-${b.project.hue}`}><span>{b.project.name}</span>{b.card.title}</Link>
+          </div>
+        ))}
+        {loose.map(({ idea, a, b }) => <Link key={idea.id} to={`/thoughts?idea=${idea.id}`} className="h-node h-node-loose"><span>{a.name} and {b.name}</span>{idea.text}</Link>)}
+        <InMotion />
+      </div>
+    );
+  }
+  const nodes: Node[] = [];
+  const lines: { d: string; across?: boolean }[] = [];
+  const gap = 100 / rows.length;
+  rows.forEach((p, r) => {
+    const y = gap * (r + 0.5), root: Node = { id: p.id, title: p.name, to: `/project/${p.id}`, kind: 'root', hue: p.hue, x: 9, y };
+    const met = pairs.flatMap(({ a, b }) => [a, b]).filter((x) => x.project.id === p.id).map((x) => x.card);
+    const step = nextSteps([p])[0]?.card;
+    const extra = phaseOf(p).cards.filter((c) => (c.type === 'idea' || c.type === 'question') && !met.includes(c));
+    const picks = [...new Set([...met, ...(step ? [step] : []), ...extra])].slice(0, 2).sort((a, b) => Number(met.includes(b)) - Number(met.includes(a)));
+    nodes.push(root);
+    // The card that meets another project sits nearest to it, at the end of the branch.
+    picks.reverse().forEach((c, i) => {
+      const node: Node = { id: c.id, title: c.title, to: cardPath(p, c.id), kind: c.type === 'step' ? 'step' : 'card', hue: p.hue, x: i === 0 ? 37 : 67, y: y + (i ? 0 : gap * 0.06) };
+      const from = nodes[nodes.length - 1];
+      lines.push({ d: `M${from.x} ${from.y}C${(from.x + node.x) / 2} ${from.y} ${(from.x + node.x) / 2} ${node.y} ${node.x} ${node.y}` });
+      nodes.push(node);
+    });
+  });
+  pairs.forEach(({ a, b }) => {
+    const p = nodes.find((n) => n.id === a.card.id), q = nodes.find((n) => n.id === b.card.id);
+    if (p && q) lines.push({ d: `M${p.x} ${p.y}C${p.x} ${(p.y + q.y) / 2} ${q.x} ${(p.y + q.y) / 2} ${q.x} ${q.y}`, across: true });
+  });
+  loose.forEach(({ idea, a, b }) => {
+    const ends = [a, b].map((p) => nodes.filter((n) => rows[Math.round((n.y / gap) - 0.5)]?.id === p.id).at(-1));
+    if (!ends[0] || !ends[1]) return;
+    const node: Node = { id: idea.id, title: idea.text, to: `/thoughts?idea=${idea.id}`, kind: 'loose', hue: 'none', x: 90, y: (ends[0].y + ends[1].y) / 2 };
+    ends.forEach((e) => lines.push({ d: `M${e!.x} ${e!.y}C${(e!.x + node.x) / 2 + 8} ${e!.y} ${node.x} ${e!.y} ${node.x} ${node.y}`, across: true }));
+    nodes.push(node);
+  });
+  return (
+    <div className="h-web" style={{ height: `${rows.length * 7.2}rem` }} aria-label={meets ? `${meets} places where your projects meet` : 'Your projects'} role="group">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{lines.map((l, i) => <path key={i} d={l.d} className={l.across ? 'across' : ''} />)}</svg>
+      {nodes.map((n, i) => <Link key={n.id} to={n.to} className={`h-node h-node-${n.kind} hue-${n.hue}`} style={css({ left: `${n.x}%`, top: `${n.y}%`, '--i': i })}>{n.kind === 'step' && <i className="light" aria-hidden="true" />}{n.title}</Link>)}
     </div>
   );
 }
 
-export function Home() {
-  const mode = useStore((s) => s.mode);
+/* ------------------------------------------------------------------ Visual Mapper: every canvas on one wall */
+
+function Visual() {
   const projects = useStore((s) => s.projects);
-  const lastId = useStore((s) => s.lastProject);
-  const thoughts = useStore((s) => s.thoughts);
-  const navigate = useNavigate();
-  const rise = useRise();
-  const [placing, setPlacing] = useState<string | null>(null);
-  const [guiding, setGuiding] = useState(false);
-  const last = projects.find((p) => p.id === lastId) ?? projects[0];
-  const design = workStyles[mode];
-  const inbox = thoughts.filter((t) => !t.moved);
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-
-  const open: Open = (p, view = 'canvas', stage = currentStage(p)) => {
-    useStore.getState().openProject(p.id, stage);
-    navigate(`/project/${p.id}/${view === 'canvas' ? 'canvas' : `canvas?view=${view}`}`);
-  };
-
-  if (!last) {
-    return (
-      <div className="empty mx-auto max-w-lg">
-        <h1 className="mb-3">A clear desk</h1>
-        <p>Start with one thought or one project.</p>
-        <Link to="/new" className="btn btn-primary mt-5">New project</Link>
-      </div>
-    );
-  }
-
+  const wall = [...projects].filter((p) => !p.parked).sort((a, b) => b.opened - a.opened).slice(0, 6);
   return (
-    <>
-      <motion.header {...rise(0)} className="page-head">
+    <ul className="h-wall">
+      {wall.map((p, i) => {
+        const next = nextSteps([p])[0];
+        return (
+          <li key={p.id} className={`hue-${p.hue}`}>
+            <Link to={`/project/${p.id}/canvas`}>
+              <MiniCanvas phase={phaseOf(p)} readable={i === 0} />
+              <span className="h-wall-name"><strong>{p.name}</strong><span>{phaseOf(p).name}</span>{i === 0 && next && <em><i className="light" aria-hidden="true" />{next.card.title}</em>}</span>
+              <Ring project={p} size={22} />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/* ------------------------------------------------------------------ Gentle Organizer: one small step */
+
+function Organizer({ steps }: { steps: Step[] }) {
+  const finish = useFinish();
+  const one = steps.find((s) => s.card.quick) ?? steps[0];
+  const rest = useStore((s) => s.projects).filter((p) => !p.parked && p.id !== one?.project.id);
+  if (!one) return <Nothing />;
+  return (
+    <div className="h-one-wrap">
+      <section className={`h-one hue-${one.project.hue}`} aria-labelledby="one-title">
+        <p className="h-from"><i className="light" aria-hidden="true" />One small step</p>
+        <h2 id="one-title">{one.card.title}</h2>
+        <p className="muted">for <ProjectLink project={one.project}>{one.project.name}</ProjectLink>. The rest can wait.</p>
+        <div className="h-go"><Link to={cardPath(one.project, one.card.id)} className="btn btn-primary btn-lg">Continue gently <Icon name="arrow" size={16} /></Link><button type="button" className="btn btn-ghost btn-lg" onClick={() => finish(one)}>It’s done</button></div>
+      </section>
+      <p className="h-soft">Waiting softly {rest.map((p) => <Link key={p.id} to={`/project/${p.id}`}>{p.name}</Link>)}</p>
+    </div>
+  );
+}
+
+const Nothing = () => (
+  <section className="h-nothing">
+    <h2>Put one thing in the box below.</h2>
+    <p>A worry, a task, half an idea. It doesn’t need a place yet.</p>
+    <div className="actions"><button type="button" className="btn btn-primary" onClick={focusBar}>Write it down</button><Link to="/thoughts?bring=1" className="btn">Bring in old notes</Link></div>
+  </section>
+);
+
+/* ------------------------------------------------------------------ Below every arrangement */
+
+function Quiet() {
+  const { nudge } = useDefaults();
+  const projects = useStore((s) => s.projects);
+  const hushed = useStore((s) => s.hushed);
+  const { change, notify, mark, set } = useStore.getState();
+  const quiet = nudge ? projects.filter((p) => !p.parked && !hushed.includes(p.id) && daysBetween(p.opened, Date.now()) >= 5).sort((a, b) => a.opened - b.opened)[0] : undefined;
+  if (!quiet) return null;
+  return (
+    <aside className={`h-quiet hue-${quiet.hue}`} aria-label="A quiet project">
+      <p><strong>{quiet.name}</strong> has been quiet since {onDay(quiet.opened).replace(/^on /, '')}. Give it ten minutes, or park it for now?</p>
+      <Link to={`/project/${quiet.id}`} className="btn btn-sm">Open it</Link>
+      <button type="button" className="btn btn-sm" onClick={() => { const undo = mark(); change(quiet.id, (p) => log({ ...p, parked: true }, 'You parked this project')); notify(`${quiet.name} is parked. You’ll find it at the end of Projects.`, undo); }}>Park it</button>
+      <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="Not now" title="Not now" onClick={() => set({ hushed: [...hushed, quiet.id] })}><Icon name="x" size={15} /></button>
+    </aside>
+  );
+}
+
+function Aside() {
+  const world = useWorld();
+  const { placeIdea, notify, mark } = useStore.getState();
+  const loose = world.ideas.filter((i) => !i.home);
+  const waits = world.projects.filter((p) => !p.parked).flatMap((project) => waitingOn(project).map((w) => ({ project, ...w }))).slice(0, 4);
+  const call = world.calls.find((c) => c.kept.some((k) => !k.placed));
+  const left = call?.kept.filter((k) => !k.placed).length ?? 0;
+  if (!loose.length && !waits.length && !call) return null;
+  return (
+    <div className="h-aside">
+      {waits.length > 0 && (
+        <section aria-labelledby="waits-title">
+          <h2 id="waits-title">Waiting on others</h2>
+          <ul>{waits.map(({ project, card }) => <li key={card.id}><Link to={cardPath(project, card.id)}><strong>{personName(world.people, card.who)}</strong> to {asAction(card.title)}{card.by && <span>{forDay(card.by)}</span>}</Link></li>)}</ul>
+        </section>
+      )}
+      {(loose.length > 0 || call) && (
+        <section aria-labelledby="loose-title">
+          <h2 id="loose-title"><Link to="/thoughts">Looking for a home</Link></h2>
+          <ul>
+            {call && <li><Link to={`/notes/${call.id}`}><strong>{left} {left === 1 ? 'note' : 'notes'}</strong> from “{call.title}”</Link></li>}
+            {loose.slice(0, call ? 2 : 3).map((idea) => {
+              const fit = suggest(idea.text, world.projects, world.people);
+              return (
+                <li key={idea.id} className="h-loose">
+                  <Link to={`/thoughts?idea=${idea.id}`}>{idea.text}</Link>
+                  {fit && <button type="button" className="chip-choice" onClick={() => { const undo = mark(); placeIdea(idea.id, fit.project.id); notify(`Added to ${fit.project.name}`, undo); }}><i className={`dot hue-${fit.project.hue}`} aria-hidden="true" />{fit.project.name}</button>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function First() {
+  const name = useStore((s) => s.me.name);
+  return (
+    <section className="h-first">
+      <h1>A clear desk{name && `, ${firstName(name)}`}.</h1>
+      <p>Bring something real: a brief, a call, or the idea that kept you up.</p>
+      <div className="h-go">
+        <Link to="/new" className="btn btn-primary btn-lg">Start a project</Link>
+        <Link to="/notes?start=1" className="btn btn-lg"><Icon name="mic" size={16} /> Record a call</Link>
+        <button type="button" className="btn btn-lg" onClick={focusBar}><Icon name="bulb" size={16} /> Write down a thought</button>
+      </div>
+    </section>
+  );
+}
+
+export function Home() {
+  const { projects, style, me } = useStore();
+  const { set } = useStore.getState();
+  const navigate = useNavigate();
+  const level = useMotionLevel();
+  const onboarded = useStore((s) => s.onboarded);
+  useEffect(() => { if (!onboarded) navigate('/setup', { replace: true }); }, [onboarded, navigate]);
+  const steps = nextSteps(projects);
+  const open = projects.filter((p) => !p.parked);
+  const recent = [...open].sort((a, b) => b.opened - a.opened)[0];
+  const { pairs, loose } = useWeb();
+  if (!recent) return <First />;
+
+  const meets = pairs.length + loose.length;
+  const titles: Record<WorkStyle, ReactNode> = {
+    lightning: steps.length ? <>Today you could {steps.slice(0, 3).map(({ project, card }, i, all) => <span key={card.id}>{i > 0 && (i === all.length - 1 ? ' or ' : ', ')}<Link to={cardPath(project, card.id)} className={`into hue-${project.hue}`}>{asAction(card.title)}</Link></span>)}.</> : 'Everything is done for today.',
+    deep: <>You were in the middle of <ProjectLink project={recent}>{recent.name}</ProjectLink>.</>,
+    branching: meets ? <>{['', 'One place', 'Two places', 'Three places', 'Four places'][meets]} where your projects <em>meet.</em></> : <>What your projects <em>have in common</em> will show here.</>,
+    visual: <>Everything you’re holding, <em>on one wall.</em></>,
+    organizer: <>Just one thing, <em>for now.</em></>,
+  };
+  return (
+    <div className={`home home-${style}`}>
+      <header className="h-top">
         <div>
-          <p className="eyebrow">{today}</p>
-          <h1 className="mt-2">{greeting()}, Samira</h1>
-          <p className="sub">{design.sub}</p>
+          <p>{greeting()}{me.name && `, ${firstName(me.name)}`}<time>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</time></p>
+          <h1>{titles[style]}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/style" className="tag" title="Change your work style"><Icon name={design.icon} size={13} /> {archetypes[mode].name}</Link>
-          <Link to="/new" className="btn btn-primary"><Icon name="plus" size={16} /> New project</Link>
-        </div>
-      </motion.header>
-
-      {mode === 'lightning' && <Lightning last={last} projects={projects} open={open} />}
-      {mode === 'deep' && <Deep p={last} projects={projects} open={open} />}
-      {mode === 'branching' && <Branching projects={projects} open={open} onPlace={setPlacing} />}
-      {mode === 'visual' && <Visual p={last} projects={projects} open={open} />}
-      {mode === 'organizer' && <Organizer p={last} projects={projects} open={open} onGuide={() => setGuiding(true)} />}
-
-      {mode !== 'visual' && mode !== 'organizer' && (
-        <motion.section {...rise(4)} className="card mt-10 p-6" aria-label={`Where you left off in ${last.title}`}>
-          <div className="section-head mb-5"><h2>Where you left off · <span className="font-normal text-muted">{last.title}</span></h2></div>
-          <PhaseTrack stages={last.stages.map((s) => s.name)} current={currentStage(last)}
-            onSelect={(i) => open(last, 'canvas', i)} />
-        </motion.section>
-      )}
-
-      {mode !== 'branching' && inbox.length > 0 && (
-        <motion.section {...rise(5)} className="mt-10" aria-labelledby="recent-ideas">
-          <div className="section-head"><h2 id="recent-ideas">Recent ideas</h2><Link to="/thoughts" className="link text-sm">Open Ideas</Link></div>
-          <div className="grid gap-3 md:grid-cols-3">
-            {inbox.slice(0, 3).map((t) => (
-              <article key={t.id} className="idea-mini">
-                <p className="text-sm">{t.text}</p>
-                <button type="button" className="btn btn-ghost btn-sm mt-3 -ml-2" onClick={() => setPlacing(t.id)}>Add to a canvas</button>
-              </article>
-            ))}
-          </div>
-        </motion.section>
-      )}
-
-      <PlaceIdea thoughtId={placing} onClose={() => setPlacing(null)} />
-      <Guidance project={guiding ? last : null} onClose={() => setGuiding(false)} />
-    </>
+        <Menu label={`Arrangement: ${archetypes[style].name}. Change it`} className="btn btn-ghost btn-sm h-style"
+          rows={['Arrange Home for', ...styleIds.map((id) => ({ label: archetypes[id].name, icon: workStyles[id].icon, checked: id === style, onSelect: () => set({ style: id }) })), null, { label: 'What each one changes', icon: 'sliders', to: '/settings' }]}>
+          <Icon name={workStyles[style].icon} size={15} /> <span>{archetypes[style].name}</span> <Icon name="chevronDown" size={14} />
+        </Menu>
+      </header>
+      <Quiet />
+      <motion.div key={style} {...entrance(level)}>
+        {style === 'lightning' && <Lightning steps={steps} />}
+        {style === 'deep' && <Deep project={recent} />}
+        {style === 'branching' && <Branching />}
+        {style === 'visual' && <Visual />}
+        {style === 'organizer' && <Organizer steps={steps} />}
+      </motion.div>
+      {style !== 'organizer' && <Aside />}
+    </div>
   );
 }

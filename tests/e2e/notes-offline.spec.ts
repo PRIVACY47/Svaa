@@ -10,10 +10,14 @@ test.use({
 });
 
 test('says so plainly when the speech model cannot be fetched, and keeps no empty notes', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('svaa.v2', JSON.stringify({ state: { onboarded: true, motion: 'off' }, version: 0 })));
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('svaa.v2', JSON.stringify({ state: { onboarded: true, motion: 'off' }, version: 2 })));
   await page.goto('/#/notes');
-  await page.getByRole('button', { name: 'Start notes' }).click();
+  await expect(page.locator('h1')).toBeVisible();
+  const before = await page.locator('.n-library li').count();
+  await page.getByRole('button', { name: /A room, or just me/ }).click();
+  await page.getByRole('button', { name: 'Record now' }).click();
   await expect(page.getByRole('alert')).toContainText('The speech model could not be loaded', { timeout: 45_000 });
-  await expect(page.getByRole('button', { name: 'Start notes' })).toBeEnabled();
-  await expect(page.getByText('Your notes will appear here.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Record now' })).toBeEnabled();
+  await expect(page.locator('.n-library li')).toHaveCount(before);
 });

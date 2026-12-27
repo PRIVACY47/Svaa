@@ -27,7 +27,7 @@ Every part follows the same week, so nothing has to be explained twice: a Series
 
 **One call is about one project, and several calls reach several projects.** Never one call that covers everything, and never only one call under a title about the right project.
 
-**The page is ahead of the app in two places.** Notetaker in the app writes everything down on the device, but you choose the project yourself: it doesn't suggest one yet, or pick out decisions and next steps. Svaa AI in this build is simulated and answers a few kinds of question inside one project. Both have to be real before launch.
+**The app now does what the page shows.** After a call, Notetaker picks out decisions, next steps, ideas and open questions, and suggests the project each belongs to. Svaa AI answers from every project, call and file, with its sources. Both work by rules on the device, not with a language model, so they find and quote what was said but don't write anything new. See [workspace.md](workspace.md).
 
 There is no separate section about coming back after three weeks. The app has "Catch me up" and shows where you left off on Home, but it doesn't notice how long you've been away, so the page doesn't claim it does.
 
@@ -49,11 +49,13 @@ What Svaa does, one job at a time, with Notetaker first and biggest. It follows 
 
 A row of names stays under the header to jump between parts. The page is `Features.tsx` and `features.css`. Only list what the app has. When a feature is added to the app, add it to the list.
 
-## Coming soon, and the public build
+## The way in, and the public build
 
-Svaa isn't open yet, so every way into the app (**Log in**, **Open Svaa**, **Get started** and the plan buttons) leads to `#/coming-soon`. The link lives in one place, `appDoor` in `parts.tsx`. While working on the app, open `#/setup` or `#/home` directly.
+The app is open. **Get started** and the Starter plan lead to setup, and someone who already has a workspace sees **Open Svaa**, which opens their Home. The link lives in one place, `appDoor` in `parts.tsx`.
 
-`npm run build:site` builds the public website into `dist-site/`. It leaves the app out completely, and old links into it, such as `#/home`, show Coming soon. `npm run build` still builds everything.
+Accounts and payments don't exist yet, so **Log in** and the two paid plans lead to `#/coming-soon`. That page says so and offers the free workspace.
+
+`npm run build:site` builds the site and the app into `dist-site/`. Publishing means pushing that folder to the `gh-pages` branch.
 
 ## Pricing, About, Blog
 
@@ -63,17 +65,20 @@ Svaa isn't open yet, so every way into the app (**Log in**, **Open Svaa**, **Get
 
 ## The example workspace
 
-The app's example workspace shows Samira, a fractional CMO whose week looks like the founder's own: client work, a keynote, LinkedIn content and building a product with a developer co-founder.
+The app opens on the same week the site describes. Samira runs Openslot and Mossgate, and takes on client work.
 
-- **Ledgerly launch** (client work): six customer calls say the pain is chasing late payments. The open decision is the launch headline.
-- **TEDx talk** (speaking): one idea, three beats, an unwritten opening and an outline due on Friday.
-- **AI credit limits** (engineering): usage counting is done. The warning at 80 percent is next.
+- **Hotel rebrand** (client, The Alder): Meera chose the second design because it feels quieter.
+- **Series A round** (Openslot): Priya wants churn by customer size before the next meeting.
+- **Singapore launch** (Mossgate): Arjun can't print anything until the price is agreed.
+- **Head of sales**, **Clinic summit talk** and **Museum membership** (parked) fill out the rest.
+
+It lives in `src/lib/sample.ts`, and dates are counted from today so it never looks old.
 
 ## Screenshots of the app
 
 The site no longer shows any. The old pictures are in `screenshots/site/`, which is not committed or published.
 
-With the dev server running, `npm run shots:site` photographs the app in both themes on a desktop (1440 by 900) and a phone (390 by 844) and writes WebP files to `screenshots/site/`. Add a name to re-take only some of them, for example `npm run shots:site -- ask`. The clock is fixed to a Monday morning, so Home always says "Good morning". The app's preview footnote is hidden in these pictures.
+With the dev server running, `npm run shots:site` photographs the app in both themes on a desktop (1440 by 900) and a phone (390 by 844) and writes WebP files to `screenshots/site/`. Add a name to re-take only some of them, for example `npm run shots:site -- ask`. The clock is fixed to a Monday morning, so Home always says "Good morning".
 
 ## To confirm before launch
 

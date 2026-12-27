@@ -74,7 +74,7 @@ export function Detour() {
 
 /** Capture is real: what you type is saved to Ideas in this browser. Until then it shows a thought being typed. */
 function CaptureUI({ go, at }: { go: boolean; at: number }) {
-  const add = useStore((s) => s.addThought);
+  const add = useStore((s) => s.addIdea);
   const level = useMotionLevel();
   const sample = 'they hate chasing, not invoicing';
   const [typed, setTyped] = useState(level === 'off' ? sample : '');

@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { Icon } from '../components/Icon';
 import { useStore } from '../lib/store';
-import { appDoor, Closing, Faq, PageHead, Reveal, SectionHead, usePageTitle, useSeen } from './parts';
+import { appDoor, Closing, Faq, PageHead, Reveal, SectionHead, soon, usePageTitle, useSeen } from './parts';
 import '../styles/pricing.css';
 
 /*
@@ -90,7 +90,7 @@ const faq: [string, string][] = [
   ['What if I run out of Svaa AI questions?', 'They start again each month, and you can always see how many you have left. Everything else in Svaa keeps working without them.'],
   ['Can I cancel Pro at any time?', 'Yes. Pro stays on until the end of the period you have paid for, then your workspace moves to Starter. Nothing is deleted.'],
   ['Why is the founding membership $79 once?', 'We want a first group small enough to talk to while we build. They keep everything in Pro for as long as Svaa exists, and they tell us where it helps and where it breaks. After the first hundred people, it closes.'],
-  ['Can I use Svaa with a team?', 'You can invite viewers and editors to a project today. Full team workspaces are on the way.'],
+  ['Can I use Svaa with a team?', 'You can send anyone a link to read a project, and let them take a copy of it. Working in the same project together is on the way.'],
 ];
 
 export function Pricing() {
@@ -113,8 +113,8 @@ export function Pricing() {
                 <Meter plan={plan.id} />
                 <p className="pr-for"><strong>{plan.limit}</strong>{plan.for}</p>
                 <p className="pr-price"><b>{plan.price[0]}</b> {plan.price[1]}<span>{plan.note}</span></p>
-                <Link to={appDoor} className={`btn btn-lg ${plan.id === 'pro' ? 'btn-primary' : 'btn-glass'}`}
-                  aria-describedby={`plan-${plan.id}`}>{onboarded ? 'Open workspace' : plan.cta}</Link>
+                <Link to={plan.id === 'starter' ? appDoor(onboarded) : soon} className={`btn btn-lg ${plan.id === 'pro' ? 'btn-primary' : 'btn-glass'}`}
+                  aria-describedby={`plan-${plan.id}`}>{onboarded && plan.id === 'starter' ? 'Open workspace' : plan.cta}</Link>
                 <div className="pr-list">
                   <p>{plan.lead}</p>
                   <ul>{plan.items.map((item) => <li key={item}><Icon name="check" size={15} />{item}</li>)}</ul>

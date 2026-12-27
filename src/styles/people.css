@@ -1,0 +1,24 @@
+@import './ideas.css';
+@layer components {
+  .people-list, .people-list ul { margin: 0; padding: 0; list-style: none; }
+  .people-list > li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 6.5rem auto; gap: 1rem clamp(1rem, 2.5vw, 2.4rem); padding: 1.4rem 0; border-top: 1px solid var(--line); }
+  .person { display: flex; gap: .9rem; }
+  .person h2 { font: 400 1.35rem/1.2 var(--font-display); }
+  .person p { color: var(--muted); font-size: .88rem; line-height: 1.5; }
+  .person-on { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin-top: .3rem; }
+  .person-on a { display: inline-flex; align-items: center; min-height: 1.6rem; gap: .4rem; color: var(--ink-2); text-decoration: none; }
+  .person-on a:hover, .people-list li li a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .people-list h3 { margin-bottom: .3rem; color: var(--muted); font-size: .84rem; font-weight: 500; }
+  .people-list li li a { display: flex; gap: .55rem; padding: .2rem 0; color: var(--ink); font-size: .93rem; line-height: 1.45; text-decoration: none; }
+  .people-list li li .dot { margin-top: .45rem; }
+  .people-list small { display: block; color: var(--muted); font-size: .84rem; }
+  .person-call { font-size: .86rem; }
+  .person-call a { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); text-decoration: none; }
+  .person-call a:hover { color: var(--ink); }
+  @media (max-width: 860px) {
+    .people-list > li { grid-template-columns: minmax(0, 1fr) auto; }
+    .people-list > li > :is(div:not(.person), .person-call) { grid-column: 1 / -1; margin-left: 3.5rem; }
+    .people-list > li > :is(div, .person-call):empty { display: none; }
+    .people-list > li > .btn { grid-row: 1; grid-column: 2; }
+  }
+}

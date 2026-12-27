@@ -1,73 +1,71 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
+import { Avatar, Menu } from '../components/Parts';
+import { cardPath } from '../lib/ask';
+import { firstName, words } from '../lib/sort';
 import { useStore } from '../lib/store';
-import { ShareDialog } from '../workspace/Dialogs';
+import { forDay, when } from '../lib/time';
+import { openSteps } from '../lib/work';
+import type { Card, Person, Project } from '../lib/types';
+import '../styles/people.css';
 
-const members = [['SK', 'Samira Khan', 'Owner · all projects'], ['RM', 'Rohan Mehta', 'Viewer · Ledgerly launch'], ['AR', 'Arjun Rao', 'Editor · AI credit limits']];
+type Owed = { card: Card; project: Project };
+const Row = ({ card, project }: Owed) => <li><Link to={cardPath(project, card.id)}><i className={`dot hue-${project.hue}`} aria-hidden="true" /><span>{card.title}<small>{project.name}{card.by && `, ${forDay(card.by)}`}</small></span></Link></li>;
 
-function Invite({ onClose }: { onClose: () => void }) {
-  const notify = useStore((s) => s.notify);
-  const [email, setEmail] = useState('');
-  const submit = (e: FormEvent) => {
+function PersonForm({ person, onDone }: { person?: Person; onDone: () => void }) {
+  const [now, setNow] = useState({ name: person?.name ?? '', role: person?.role ?? '', email: person?.email ?? '' });
+  const save = (e: FormEvent) => {
     e.preventDefault();
-    notify(`Invitation preview ready. No email was sent to ${email}.`);
-    onClose();
+    const clean = { name: now.name.trim(), role: now.role.trim(), email: now.email.trim() || undefined };
+    if (!clean.name) return;
+    if (person) useStore.setState((s) => ({ people: s.people.map((p) => (p.id === person.id ? { ...p, ...clean } : p)) }));
+    else useStore.getState().addPerson(clean);
+    onDone();
   };
-  return (
-    <form onSubmit={submit} className="grid gap-4">
-      <label className="label">Email address
-        <input className="field" type="email" required placeholder="teammate@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </label>
-      <label className="label">Role
-        <select className="field"><option>Editor</option><option>Viewer</option></select>
-      </label>
-      <p className="text-sm text-muted">A teammate would see the project summary, phases and library before asking Svaa a follow-up.</p>
-      <button type="submit" className="btn btn-primary justify-self-end">Preview invitation</button>
-    </form>
-  );
+  const field = (key: keyof typeof now, label: string, type = 'text') => <label className="label">{label}<input className="field" type={type} required={key === 'name'} value={now[key]} onChange={(e) => setNow({ ...now, [key]: e.target.value })} /></label>;
+  return <form className="form" onSubmit={save}>{field('name', 'Name')}{field('role', 'Who they are to you')}{field('email', 'Email, if you want it here', 'email')}<div className="form-end"><button type="button" className="btn btn-ghost" onClick={onDone}>Cancel</button><button type="submit" className="btn btn-primary">Save</button></div></form>;
 }
 
+/** Everyone you work with, and what is between you. */
 export function People() {
-  useEffect(() => { document.title = 'People · Svaa'; }, []);
-  const project = useStore((s) => s.projects.find((p) => p.id === s.lastProject) ?? s.projects[0]);
-  const navigate = useNavigate();
-  const [inviting, setInviting] = useState(false);
-  const [sharing, setSharing] = useState(false);
+  const { people, projects, calls } = useStore();
+  const { mark, notify } = useStore.getState();
+  const [editing, setEditing] = useState<Person | 'new' | null>(null);
+  const open = projects.filter((p) => !p.parked).flatMap((project) => openSteps(project).map(({ card }) => ({ card, project })));
+  const rows = people.map((person) => {
+    const name = firstName(person.name).toLowerCase();
+    return {
+      person,
+      theirs: open.filter(({ card }) => card.who === person.id),
+      yours: open.filter(({ card }) => !card.who && words(card.title).includes(name)),
+      call: calls.find((c) => firstName(c.other).toLowerCase() === name),
+      on: projects.filter((p) => p.people.some((m) => m.id === person.id)),
+    };
+  }).sort((a, b) => b.theirs.length + b.yours.length - a.theirs.length - a.yours.length);
+  const remove = (person: Person) => {
+    const undo = mark();
+    useStore.setState((s) => ({ people: s.people.filter((p) => p.id !== person.id), projects: s.projects.map((p) => ({ ...p, people: p.people.filter((m) => m.id !== person.id), phases: p.phases.map((f) => ({ ...f, cards: f.cards.map((c) => (c.who === person.id ? { ...c, who: undefined } : c)) })) })) }));
+    notify(`${person.name} is removed. Their steps are yours now.`, undo);
+  };
   return (
-    <>
-      <header className="page-head">
-        <div>
-          <h1>People</h1>
-          <p className="sub">Bring someone into a project without explaining it from the beginning.</p>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={() => setInviting(true)}><Icon name="plus" size={15} /> Invite someone</button>
-      </header>
-      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <section className="card p-6">
-          <h2>In this workspace</h2>
-          <ul className="mt-3 list-none p-0">
-            {members.map(([initials, name, role], i) => (
-              <li key={name} className="flex items-center gap-3 border-t border-line py-3 first:border-0">
-                <span className="avatar avatar-lg" style={{ background: ['#e6e1f5', '#e2efe6', '#f5ebd9'][i], color: '#2a2833' }} aria-hidden="true">{initials}</span>
-                <span className="min-w-0"><strong className="block font-medium">{name}</strong><span className="text-sm text-muted">{role}</span></span>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="btn mt-4" onClick={() => setSharing(true)}><Icon name="share" size={15} /> Review sharing</button>
-        </section>
-        <aside className="focus-card">
-          <p className="eyebrow">Handoff</p>
-          <h2 className="focus-title text-2xl!">{project.title}</h2>
-          <p className="mt-3 text-muted">Svaa AI writes a catch-up for a new teammate: what the project is, what was decided, where files live and where to begin.</p>
-          <button type="button" className="btn btn-primary mt-6" onClick={() => navigate(`/project/${project.id}/canvas?assistant=catchup`)}><Icon name="sparkles" size={15} /> Open the catch-up</button>
-        </aside>
-      </div>
-      <Modal open={inviting} onClose={() => setInviting(false)} title="Invite someone" description="Demo invitation only">
-        <Invite onClose={() => setInviting(false)} />
-      </Modal>
-      <ShareDialog project={sharing ? project : null} onClose={() => setSharing(false)} />
-    </>
+    <div className="people">
+      <div className="page-title-row"><h1>People</h1><button type="button" className="btn" onClick={() => setEditing('new')}><Icon name="plus" size={16} /> Add someone</button></div>
+      {!people.length && <div className="ideas-none"><h2>Nobody here yet.</h2><p>Add the people you work with, and give them steps of their own.</p></div>}
+      <ul className="people-list">
+        {rows.map(({ person, theirs, yours, call, on }) => (
+          <li key={person.id}>
+            <div className="person"><Avatar name={person.name} size={42} /><div><h2>{person.name}</h2><p>{person.role}</p>
+              <p className="person-on">{on.map((p) => <Link key={p.id} to={`/project/${p.id}`}><i className={`dot hue-${p.hue}`} aria-hidden="true" />{p.name}</Link>)}</p></div></div>
+            <div>{theirs.length > 0 && <><h3>{firstName(person.name)} has</h3><ul>{theirs.map((o) => <Row key={o.card.id} {...o} />)}</ul></>}</div>
+            <div>{yours.length > 0 && <><h3>{firstName(person.name)} is waiting for</h3><ul>{yours.map((o) => <Row key={o.card.id} {...o} />)}</ul></>}</div>
+            <p className="person-call">{call && <Link to={`/notes/${call.id}`}><Icon name="wave" size={14} />{when(call.at)}</Link>}</p>
+            <Menu label={`More for ${person.name}`} rows={[{ label: 'Change details', icon: 'edit', onSelect: () => setEditing(person) }, ...(person.email ? [{ label: 'Copy email address', icon: 'copy' as const, onSelect: () => void navigator.clipboard.writeText(person.email!).then(() => notify('Copied')) }] : []), null, { label: 'Remove', icon: 'trash', danger: true, onSelect: () => remove(person) }]} />
+          </li>
+        ))}
+      </ul>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add someone' : editing?.name ?? ''} description="Only you see these details."><PersonForm key={editing === 'new' ? 'new' : editing?.id} person={editing === 'new' ? undefined : editing ?? undefined} onDone={() => setEditing(null)} /></Modal>
+    </div>
   );
 }

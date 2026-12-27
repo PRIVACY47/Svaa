@@ -1,79 +1,52 @@
-# Svaa: UI and features
+# Svaa: what is built
 
-Svaa is a workspace for non-linear work. Capture messy ideas, shape them into staged projects, and return without losing context.
-**"Start messy. Keep the thread."**
+Svaa is a workspace for people who run several projects at once and don't think in straight lines. This page lists what works today. [workspace.md](workspace.md) says how the app is built, and [landing-story.md](landing-story.md) covers the public site.
 
 ## Look and feel
-- **Style:** classic and sharp with a futuristic edge.
-- **Colours:** "Nebula" gradient (violet, magenta, rose, coral), with soft background glows over a fine grid. Light and dark themes.
-- **Fonts:** Fraunces for headings, Atkinson Hyperlegible Next for text.
-- **Shapes:** crisp thin borders, small corner radius, gradient edges on key cards and gradient buttons.
-- **Signature element:** "the thread", a flowing line that connects a project's stages.
-- **Layout:** left sidebar (Home, Projects, Ideas, Notetaker, People, Modes, Preferences) and a top bar with search, theme switch and capture. On phones the sidebar becomes a menu.
 
-## Animations
-- Questions slide forward and back, and the dashboard preview changes with each answer.
-- The quiz result appears with expanding rings and the thread drawing in.
-- Each work style's Home has its own entrance.
-- Notes and files fly into the project steps; ideas fly toward Projects.
-- Page transitions, hover lift and drifting background glows.
-- A motion setting: Full, Calm or Off.
+- **Style:** space by night, porcelain by day. Titles in Instrument Serif, everything else in Inter.
+- **Signature:** threads that join a claim to its proof, a note to the words it came from, and one project to another.
+- **Movement:** Full, Softer or None. It follows the device unless someone chooses.
 
-## Features available now
+## What works
 
-**Work style quiz**
-- 10 questions with a live dashboard preview.
-- A result that quotes your own answers; can be skipped or retaken.
+**Setup.** A name, then ten questions, or skip them. The result shows what it will set and lets you change it. Start with an empty desk or the example.
 
-**Home, one layout per work style**
+**Home, arranged for each work style**
 
 | Work style | What Home shows first |
 |---|---|
-| Lightning Starter | Next step, quick wins, projects in motion |
-| Deep Diver | Your last session, ready to resume |
-| Branching Thinker | Idea threads across projects |
-| Visual Mapper | Project overview with progress and filters |
-| Reluctant Organizer | One project and one small step |
+| Lightning Starter | One step to start with, and two more to pick from |
+| Deep Diver | The project you were in, with your note to yourself |
+| Branching Thinker | Where your projects touch each other |
+| Visual Mapper | Every canvas on one wall |
+| Gentle Organizer | One small step, with everything else out of the way |
 
-**Ideas**
-- Save a thought or a voice note (simulated).
-- Filter by Inbox, Linked or All.
-- Add an idea to a project phase, or start a project from it.
+**The bar.** On every screen: catch a thought, ask a question, or start recording. Svaa suggests where a thought belongs.
 
-**Notetaker**
-- Writes down speech from your microphone, computer audio (the other people in a call), or both, labelled "You" and "Others".
-- Choose the spoken language; speech is turned into text on your device, and audio is not saved or uploaded.
-- The speech model downloads once (about 80 MB, or 250 MB for better accuracy).
-- Notes are saved in the browser: add your own points, download as text, send to Ideas or a project canvas.
-- Computer audio needs Chrome or Edge on a computer.
+**Notetaker.** Records a call or a room, turns speech into text on the device in about 100 languages, and carries on while you work elsewhere. Afterwards it picks out decisions, next steps, ideas and open questions beside the words they came from, and suggests a project for each. Calls can be renamed, corrected, downloaded and copied.
 
-**New project**
-- Only a name is needed. Add notes, links, files and saved ideas if you like.
-- Open a blank canvas, add your own phases, or ask for a suggested plan (simulated AI).
-- Edit, reorder or remove phases, with undo.
+**Ideas.** Paper notes with labels. Drag one into a project, or take the suggestion. "Review my week" groups them, and "Bring in old notes" sorts a pasted page.
 
-**Everywhere**
-- Search (Ctrl+K), quick capture (Ctrl+J), saved work and "Reset demo".
+**Projects.** A list or a wall of canvases, for one company or all. A new project can start from a name alone, or from notes and files, which become phases with first steps. Quiet projects can be parked.
 
-**Accessibility**
-- Keyboard support, visible focus, skip link, readable contrast and phone-width layouts.
+**Inside a project.** The same work as a canvas, mind map, steps, document and files. The canvas has cards, lines, a pen, undo, and full keyboard control. A focus view hides everything else.
 
-**Project workspace**
-- Four views of the same work: Canvas, Mind map, Checklist and Document.
-- A free canvas: double-click to add a card, and click its text to change it.
-- Connect by dragging from card to card; the Connect tool stays on so you can chain several.
-- Right-click (or press and hold) for more actions.
-- Icon tools on the right, including a pen for sketching; zoom and file attachments.
-- The canvas is solid and still: background animation stays outside it.
-- Phase strip with progress; rename and add phases.
-- Ask AI and teammate catch-up (simulated, only when you ask), with links to the source card or step.
-- Sharing (simulated) and a file library.
+**Svaa AI.** Answers from your projects, calls and files, and shows the source of every claim. Catches you up, finds what you're waiting for, and writes down a decision when you state one.
 
-**Projects and People**
-- Project list with filters and search; people, invitations and handoff (simulated).
+**Sharing and people.** A view-only link, with a password or a copy if you want. A page for each person: what they have, and what they're waiting for.
 
-**Landing page**
-- A scrolling story with a 3D network of ideas and the thread.
+**Settings.** Everything a work style sets, light or dark, movement, larger text, stronger contrast, a saved copy of all your work, and starting again.
 
-## Still to come
-- Testing on more devices and browsers, and with screen readers.
+## What needs a server
+
+These can't be finished in the browser alone. The app says so where it matters.
+
+- **A language model for Svaa AI.** Today it finds and quotes; it doesn't write. `ask()` in `src/lib/ask.ts` is the one place to connect one.
+- **Accounts and syncing.** Work is saved in one browser. "Save a copy" moves it to another.
+- **Working together live.** A shared link is a picture of the project at that moment. Roles are recorded but not enforced.
+- **Email, invitations and payments.**
+
+## Still to do
+
+- Try the Notetaker on real calls in several languages, and with a screen reader and real phones.

@@ -18,30 +18,34 @@ const seed = (page: Page, state: Record<string, unknown>) =>
     if (!localStorage.getItem('svaa.v2')) localStorage.setItem('svaa.v2', JSON.stringify({ state: s, version: 1 }));
   }, state);
 
-test('every way into the app says it is coming soon, with a way back to the site', async ({ page }) => {
-  const soon = page.getByRole('heading', { level: 1, name: 'Coming soon.' });
-  const banner = page.getByRole('banner');
+test('every way in opens setup for someone new', async ({ page }) => {
   for (const open of [
-    () => banner.getByRole('link', { name: 'Log in' }),
-    () => banner.getByRole('link', { name: 'Get started' }),
+    () => page.getByRole('banner').getByRole('link', { name: 'Get started' }),
     () => page.getByRole('main').getByRole('link', { name: 'Get started free' }).first(),
     () => page.getByRole('contentinfo').getByRole('link', { name: 'Get started free' }),
   ]) {
     await page.goto('/');
     await open().click();
-    await expect(page).toHaveURL(/#\/coming-soon$/);
-    await expect(soon).toBeVisible();
+    await expect(page).toHaveURL(/#\/setup$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'What should Svaa call you?' })).toBeVisible();
   }
-  await page.getByRole('link', { name: 'See the features' }).click();
-  await expect(page).toHaveURL(/#\/features$/);
 });
 
-test('someone with a workspace sees Open Svaa, which is coming soon too', async ({ page }) => {
+test('Log in says accounts are coming soon, and still lets someone start', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('banner').getByRole('link', { name: 'Log in' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Coming soon.' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Get started free' }).click();
+  await expect(page).toHaveURL(/#\/setup$/);
+});
+
+test('someone with a workspace sees Open Svaa, which opens their Home', async ({ page }) => {
   await seed(page, { onboarded: true });
   await page.goto('/');
   await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toHaveCount(0);
   await page.getByRole('banner').getByRole('link', { name: 'Open Svaa' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Coming soon.' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/home$/);
+  await expect(page.getByRole('navigation', { name: 'Workspace' })).toBeVisible();
 });
 
 test('the header reaches every page, and each page says what it is', async ({ page }) => {
@@ -315,7 +319,7 @@ test('the browser tab shows the Svaa mark', async ({ page }) => {
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /favicon\.svg$/);
 });
 
-test('pricing: every plan shows its whole price at once, and its button says coming soon', async ({ page }) => {
+test('pricing: every plan shows its whole price at once, the free one starts and the paid ones say coming soon', async ({ page }) => {
   await page.goto('/#/pricing');
   for (const [plan, ...words] of [
     ['Starter', '$0', 'No card needed', 'Up to three projects at a time'],
@@ -329,6 +333,9 @@ test('pricing: every plan shows its whole price at once, and its button says com
   await expect(page.getByText(/Pro stays on until the end of the period/)).toBeVisible();
   await page.getByRole('article', { name: 'Pro', exact: true }).getByRole('link', { name: 'Start with Pro' }).click();
   await expect(page).toHaveURL(/#\/coming-soon$/);
+  await page.goBack();
+  await page.getByRole('article', { name: 'Starter', exact: true }).getByRole('link', { name: 'Start free' }).click();
+  await expect(page).toHaveURL(/#\/setup$/);
 });
 
 for (const width of [1440, 390, 320]) {

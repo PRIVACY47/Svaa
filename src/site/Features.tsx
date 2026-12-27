@@ -313,7 +313,7 @@ const Home = () => (
 
 const Sharing = () => (
   <Part id="sharing" title={<>Bring people in <em>without the long story.</em></>}
-    sub="Send a client a link they can only view, or invite someone to work with you. Catch-up gives them the whole story on one page.">
+    sub="Send a client a link they can only view, and keep track of who is in which project. Catch-up tells the whole story on one page.">
     <Reveal className="ft-sheet ft-share" delay={0.08}>
       <p className="ft-home-top">Share a project</p>
       <ul>

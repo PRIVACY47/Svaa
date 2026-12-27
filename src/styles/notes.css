@@ -1,0 +1,107 @@
+/* Notetaker: start, listen, and read a call beside what you keep from it. */
+@layer components {
+  .n-start { display: grid; justify-items: center; gap: 1.3rem; padding: clamp(1.4rem, 4vw, 2.6rem); border: 1px solid var(--line-strong); border-radius: 26px; background: var(--surface) radial-gradient(38rem 16rem at 50% -7rem, color-mix(in oklab, var(--thread-a) 13%, transparent), transparent); box-shadow: var(--shadow); text-align: center; }
+  .n-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; width: min(35rem, 100%); padding: .3rem; border-radius: 18px; background: var(--sunken); }
+  .n-modes button { display: flex; align-items: center; gap: .8rem; padding: .7rem 1rem; border: 0; border-radius: 14px; background: none; color: var(--ink-2); font-weight: 550; line-height: 1.3; text-align: left; transition: background var(--fast); }
+  .n-modes button[aria-pressed='true'] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+  :root[data-theme='dark'] .n-modes button[aria-pressed='true'] { background: var(--line-strong); }
+  .n-modes button svg { flex: none; color: var(--muted); }
+  .n-modes button[aria-pressed='true'] svg { color: var(--accent-ink); }
+  .n-modes small { display: block; color: var(--ink-2); font-size: .82rem; font-weight: 400; }
+  .n-go { display: grid; justify-items: center; gap: 1rem; padding: .7rem 0 .2rem; }
+  .n-record { display: inline-flex; align-items: center; gap: .75rem; min-height: 3.6rem; padding: 0 1.9rem 0 1.5rem; border: 0; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-size: 1.05rem; font-weight: 600; box-shadow: 0 0 0 7px color-mix(in oklab, var(--rec) 13%, transparent); transition: box-shadow var(--slow); }
+  .n-record:hover:not(:disabled) { box-shadow: 0 0 0 10px color-mix(in oklab, var(--rec) 17%, transparent); }
+  .n-record:disabled { opacity: .5; }
+  .n-record i { width: .85rem; height: .85rem; border-radius: 50%; background: var(--rec); }
+  .n-with { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+  .n-who { width: 13rem; height: 2.1rem; padding: 0 1rem; border: 1px solid var(--line-strong); border-radius: 99px; background: var(--surface); color: var(--ink); font: inherit; font-size: .875rem; }
+  .n-with .place { height: 2.1rem; border-color: var(--line-strong); }
+  .n-start .hint { max-width: 34rem; }
+  .n-more { width: min(30rem, 100%); text-align: left; }
+  .n-more summary { width: max-content; margin: 0 auto; color: var(--muted); font-size: .875rem; cursor: pointer; }
+  .n-more[open] summary { margin-bottom: .5rem; }
+  .n-saved { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-bottom: 1rem; padding: .7rem .8rem .7rem 1.1rem; border-radius: 14px; background: color-mix(in oklab, var(--thread-b) 11%, transparent); }
+  .n-saved > svg { flex: none; }
+  .n-saved > span { flex: 1 1 13rem; }
+  .n-saved .btn { margin-left: auto; }
+
+  .n-library { margin-top: clamp(2rem, 4vw, 3rem); }
+  .n-library h2 { color: var(--muted); font-size: .9rem; font-weight: 500; }
+  .n-library ul { margin: .6rem 0 0; padding: 0; list-style: none; }
+  .n-library li { display: flex; align-items: center; gap: .5rem; border-top: 1px solid var(--line); }
+  .n-library li > a { display: grid; flex: 1; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 10rem); align-items: center; gap: 1rem clamp(1.2rem, 3vw, 2.5rem); min-width: 0; margin-left: -.8rem; padding: 1rem .8rem; border-radius: 14px; color: var(--ink); text-decoration: none; }
+  .n-library li > a:hover { background: var(--sunken); }
+  .n-library strong { font-weight: 600; line-height: 1.35; }
+  .n-library strong span, .n-kept-count > span { display: block; color: var(--muted); font-size: .85rem; font-weight: 400; }
+  .n-library .sound { height: 2.2rem; }
+  .n-kept-count { font-size: .9rem; line-height: 1.5; }
+  .n-kept-count b { color: var(--accent-ink); font-weight: 600; }
+
+  .n-live { padding: clamp(1.1rem, 3vw, 1.8rem); border: 1px solid color-mix(in oklab, var(--rec) 35%, var(--line-strong)); border-radius: 26px; background: var(--surface); box-shadow: var(--shadow-lg); }
+  .n-live header { display: flex; align-items: center; gap: .8rem; }
+  .n-live header time { font-variant-numeric: tabular-nums; }
+  .n-live header .sound { flex: 1; justify-content: flex-end; overflow: hidden; height: 2.2rem; }
+  .n-live > .hint { margin: .5rem 0 0; }
+  .n-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 2rem; margin-top: 1.2rem; }
+  .n-lines { display: grid; align-content: start; gap: 1rem; height: 21rem; margin: 0; padding: 0 .5rem 0 0; overflow-y: auto; font: 400 1.2rem/1.4 var(--font-display); list-style: none; }
+  .n-lines li > span { display: block; color: var(--muted); font: 400 .82rem/1.5 var(--font-sans); }
+  .n-lines li.muted { font: inherit; }
+  .n-end { height: 1px; }
+  .n-own { display: grid; grid-template-rows: auto 1fr; gap: .5rem; color: var(--muted); font-size: .88rem; }
+  .n-own textarea, .call-notes textarea { width: 100%; padding: .9rem 1rem; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--sheet); color: var(--ink); font: inherit; font-size: .95rem; line-height: 1.55; resize: vertical; }
+
+  /* ---------- One call ---------- */
+  .call-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem 2rem; }
+  .call-top > div:first-child { flex: 1; min-width: min(20rem, 100%); }
+  .call-title { width: 100%; margin: -.2rem 0 0 -.5rem; padding: .1rem .5rem; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--ink); font: 400 clamp(1.9rem, 3.2vw, 2.6rem)/1.2 var(--font-display); letter-spacing: -.01em; text-overflow: ellipsis; }
+  .call-title:hover { border-color: var(--line); }
+  .call-top p { color: var(--muted); }
+  .call-top p input { padding: 0 .3rem; border: 0; border-bottom: 1px dashed var(--line-strong); background: none; color: var(--ink-2); font: inherit; }
+  .call-about { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .88rem; }
+  .call-about .place { height: 2.25rem; background-color: var(--surface); color: var(--ink); }
+  .call-sound { height: 4.4rem; margin: 1.5rem 0 1.6rem; }
+  .call-put { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; margin-bottom: 1.8rem; padding: .75rem .8rem .75rem 1.2rem; border-radius: 16px; background: color-mix(in oklab, var(--thread-a) 9%, transparent); color: var(--ink-2); }
+  .call-put strong { color: var(--ink); font-weight: 600; }
+  .call-cols, .call-lines li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); }
+  .call-cols h2 { padding-bottom: .6rem; color: var(--muted); font-size: .88rem; font-weight: 550; }
+  .call-lines { margin: 0 0 1rem; padding: 0; list-style: none; }
+  .call-lines li { align-items: center; padding: .95rem 0; border-top: 1px solid var(--line); scroll-margin: 8rem; }
+  .call-lines li[data-lit] { margin: 0 -.9rem; padding-inline: .9rem; border-radius: 14px; background: color-mix(in oklab, var(--thread-b) 12%, transparent); }
+  .call-said { color: var(--ink-2); font: 400 1.16rem/1.42 var(--font-display); text-wrap: pretty; }
+  [data-kept] .call-said { color: var(--ink); font-size: 1.3rem; }
+  .call-said > span { display: block; margin-bottom: .1rem; color: var(--muted); font: 400 .82rem/1.5 var(--font-sans); }
+  .call-said strong { margin-right: .2rem; color: var(--ink-2); font-weight: 600; }
+  .call-said mark { border-radius: 3px; background: color-mix(in oklab, var(--tone) 17%, transparent); color: inherit; box-shadow: 0 0 0 .12em color-mix(in oklab, var(--tone) 17%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .n-keep { padding-left: 1.05rem; border-left: 3px solid var(--tone); }
+  .n-keep + .n-keep { margin-top: .9rem; }
+  .n-keep-top { display: flex; align-items: center; gap: .7rem; font-size: .82rem; }
+  .n-kind { display: inline-flex; align-items: center; gap: .25rem; min-height: 1.6rem; padding: 0; border: 0; background: none; color: var(--tone); font-size: .82rem; font-weight: 600; }
+  .n-title { display: block; width: 100%; margin: .05rem 0 0; padding: 0; border: 0; background: none; color: var(--ink); font: 600 1rem/1.45 var(--font-sans); resize: none; overflow: hidden; }
+  textarea.n-title { margin-left: -.35rem; padding: .1rem .35rem; border-radius: 7px; }
+  textarea.n-title:hover { background: var(--sunken); }
+  .n-place { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .4rem; }
+  .n-placed { display: flex; align-items: center; gap: .35rem; color: var(--muted); font-size: .85rem; }
+  .n-placed a { color: var(--ink-2); text-underline-offset: 3px; }
+  .call-add { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.8rem; padding: 0 .6rem; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--muted); font-size: .82rem; opacity: 0; transition: opacity var(--fast); }
+  .call-lines li:is(:hover, :focus-within) .call-add, .call-add[data-state='open'] { border-color: var(--line-strong); opacity: 1; }
+  @media (hover: none) { .call-add { opacity: 1; } }
+  .call-notes { display: grid; gap: .6rem; max-width: 46rem; margin-top: 2rem; color: var(--muted); font-size: .88rem; font-weight: 550; }
+
+  @media (max-width: 760px) {
+    .call-top { flex-direction: column; align-items: stretch; }
+    .call-top .actions { justify-content: space-between; }
+    .call-about { min-width: 0; }
+    .n-modes button { flex-direction: column; align-items: flex-start; gap: .4rem; padding: .8rem; }
+    .n-library li > a { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+    .n-live header { flex-wrap: wrap; }
+    .n-live header .sound { display: none; }
+    .n-live header .btn { margin-left: auto; }
+    .n-cols, .call-lines li { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+    .n-lines { height: 15rem; }
+    .call-cols h2:last-child { display: none; }
+    .call-lines li:not([data-kept]) > div { display: none; }
+    .call-lines li:not([data-kept]):focus-within > div { display: block; }
+    .call-sound { height: 3.2rem; }
+    .call-put .btn { width: 100%; }
+  }
+}

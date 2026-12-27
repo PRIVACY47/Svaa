@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './help';
 
 const toggle = (page: Page, to: 'dark' | 'light') => page.getByRole('button', { name: `Switch to ${to} theme` }).first();
 
@@ -23,6 +24,7 @@ test('the landing page, setup and workspace switch between light and dark, and t
 });
 
 test('the theme switch fits 320px', async ({ page }) => {
+  await settled(page);
   await page.setViewportSize({ width: 320, height: 700 });
   for (const path of ['/', '/#/setup']) {
     await page.goto(path);
@@ -38,21 +40,16 @@ test('the theme switch fits 320px', async ({ page }) => {
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
 });
 
-test('the logo goes to the landing page from the workspace, setup and the phone menu', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const landing = page.getByRole('heading', { level: 1, name: /straight lines/ });
-  const logo = () => page.getByRole('link', { name: 'Svaa, landing page' });
-  for (const path of ['/#/home', '/#/setup']) {
-    await page.goto(path);
-    await page.reload();
-    await logo().click();
-    await expect(landing).toBeVisible();
-  }
+test('the logo leads home: to the public site from setup, and to your work inside the app', async ({ page }) => {
+  await settled(page);
+  await page.goto('/#/setup');
+  await page.getByRole('link', { name: 'Svaa, landing page' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /straight lines/ })).toBeVisible();
+  await page.goto('/#/projects');
+  await page.getByRole('link', { name: 'Svaa, go to Home' }).click();
+  await expect(page).toHaveURL(/#\/home/);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/#/projects');
-  await page.reload();
-  await page.getByRole('button', { name: 'Open menu' }).click();
-  await logo().click();
-  await expect(landing).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Svaa home' }).click();
+  await expect(page).toHaveURL(/#\/home/);
 });

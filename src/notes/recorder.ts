@@ -1,11 +1,12 @@
 // Recording lives outside the screens, so it carries on while someone works elsewhere in the app.
 import { useStore } from '../lib/store';
+import { pickOut, suggest } from '../lib/sort';
 import type { Speaker } from '../lib/types';
-import { cleanText, downsample, Segmenter, takeBatch, type Piece } from './audio';
+import { cleanText, downsample, loudness, Segmenter, soundBars, takeBatch, type Piece } from './audio';
 import { models, type FromWorker, type Quality, type ToWorker } from './messages';
 import { idle, useRecorder } from './recording';
 
-export interface Options { mic: boolean; computer: boolean; language: string; quality: Quality }
+export interface Options { other: string; mic: boolean; computer: boolean; language: string; quality: Quality }
 
 /** Collects the small blocks the audio engine produces into larger ones. */
 const tap = `registerProcessor('svaa-tap', class extends AudioWorkletProcessor {
@@ -27,6 +28,9 @@ let segmenters: Segmenter[] = [];
 let pending: Piece[] = [];
 let current: { id: number; speaker: Speaker; at: number } | null = null;
 let nextJob = 0;
+/** How loud each quarter of a second was, for drawing the sound afterwards. */
+let heard: number[] = [];
+let loudest = 0, lastBeat = 0;
 
 const post = (message: ToWorker, transfer: Transferable[] = []) => worker?.postMessage(message, transfer);
 
@@ -51,7 +55,7 @@ function pump() {
   if (!current && pending.length) {
     const { speaker, at, samples } = takeBatch(pending);
     current = { id: ++nextJob, speaker, at };
-    const { language } = useStore.getState().meetings.find((m) => m.id === useRecorder.getState().meetingId)!;
+    const { language } = useStore.getState().calls.find((m) => m.id === useRecorder.getState().callId)!;
     post({ type: 'transcribe', id: current.id, audio: samples, language }, [samples.buffer]);
   }
   useRecorder.setState({ waiting: pending.length + (current ? 1 : 0) });
@@ -61,26 +65,55 @@ function finishIfDone() {
   const { status } = useRecorder.getState();
   if (status !== 'finishing' || current || pending.length) return;
   end();
-  useRecorder.setState({ ...idle, note: 'Notes saved.' });
+  wrapUp();
+}
+
+function beat(level: number) {
+  loudest = Math.max(loudest, level);
+  if (performance.now() - lastBeat < 240) return;
+  lastBeat = performance.now();
+  heard.push(loudest);
+  loudest = 0;
+  const top = Math.max(0.05, ...heard.slice(-120));
+  useRecorder.setState({ levels: heard.slice(-48).map((v) => Math.min(1, v / top)) });
+}
+
+const dropIfEmpty = (id: string) => {
+  const { calls, removeCall } = useStore.getState();
+  const call = calls.find((c) => c.id === id);
+  if (call && !call.lines.length && !call.notes.trim()) removeCall(id);
+};
+
+/** When everything is written down: work out which project it is about, and pick out what to keep. */
+function wrapUp() {
+  const { callId, since } = useRecorder.getState();
+  const { calls, projects, people, editCall } = useStore.getState();
+  const call = calls.find((c) => c.id === callId);
+  useRecorder.setState({ ...idle, note: 'saved' });
+  if (!call) return;
+  const seconds = Math.max(1, Math.round(heard.length / 4), call.lines.at(-1)?.at ?? 0, call.seconds || (heard.length ? 0 : Math.round((Date.now() - since) / 1000)));
+  const project = suggest(`${call.other} ${call.lines.map((l) => l.text).join(' ')} ${call.notes}`, projects, people)?.project.id ?? null;
+  editCall(call.id, { seconds, sound: soundBars(heard), project, kept: pickOut({ ...call, project }, people) });
+  dropIfEmpty(call.id);
 }
 
 function receive({ data }: MessageEvent<FromWorker>) {
   if (data.type === 'progress') useRecorder.setState({ percent: data.percent });
   else if (data.type === 'ready') useRecorder.setState({ percent: null, ready: true });
   else if (data.type === 'failed' && data.id === undefined) {
-    const { meetingId } = useRecorder.getState();
+    const { callId } = useRecorder.getState();
     end();
-    if (meetingId) useStore.getState().removeEmptyMeeting(meetingId);
+    if (callId) dropIfEmpty(callId);
     useRecorder.setState({ ...idle, error: `The speech model could not be loaded. Check your connection and try again. (${data.message})` });
   } else {
     const job = current;
-    const { meetingId } = useRecorder.getState();
-    if (!job || job.id !== data.id || !meetingId) return;
+    const { callId } = useRecorder.getState();
+    if (!job || job.id !== data.id || !callId) return;
     current = null;
     if (data.type === 'failed') useRecorder.setState({ error: `One part could not be written down. (${data.message})` });
     else {
       const text = cleanText(data.text);
-      if (text) useStore.getState().addLine(meetingId, { id: crypto.randomUUID(), speaker: job.speaker, at: job.at, text });
+      if (text) useStore.getState().addLine(callId, { id: crypto.randomUUID(), speaker: job.speaker, at: job.at, text });
     }
     pump();
     finishIfDone();
@@ -96,7 +129,9 @@ function listen(stream: MediaStream, speaker: Speaker) {
   segmenters.push(segmenter);
   const node = new AudioWorkletNode(audio, 'svaa-tap', { numberOfOutputs: 1 });
   node.port.onmessage = (e: MessageEvent<Float32Array>) => {
-    if (useRecorder.getState().status === 'recording') segmenter.push(downsample(e.data, audio.sampleRate));
+    if (useRecorder.getState().status !== 'recording') return;
+    segmenter.push(downsample(e.data, audio.sampleRate));
+    beat(loudness(e.data));
   };
   const silent = new GainNode(audio, { gain: 0 }); // keeps the node running without playing anything back
   audio.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node).connect(silent).connect(audio.destination);
@@ -142,8 +177,11 @@ export async function start(options: Options) {
   worker.onerror = () => receive({ data: { type: 'failed', message: 'the transcriber stopped' } } as MessageEvent<FromWorker>);
   post({ type: 'load', model: models[options.quality].id });
 
-  const meetingId = useStore.getState().addMeeting(options.language);
-  useRecorder.setState({ meetingId });
+  const now = Date.now();
+  const time = new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const callId = useStore.getState().addCall({ language: options.language, other: options.other, title: options.other ? `Call with ${options.other}` : options.computer ? `Call at ${time}` : `Voice note at ${time}` });
+  heard = [];
+  useRecorder.setState({ callId, since: now });
   for (const [speaker, stream] of sources) listen(stream, speaker);
   // "Stop sharing" in the browser's own bar ends that source.
   for (const [speaker, stream] of sources) {
@@ -167,5 +205,5 @@ export function stop() {
 /** Gives up on anything still waiting. What is already written stays. */
 export function discardRest() {
   end();
-  useRecorder.setState({ ...idle, note: 'Notes saved. The unfinished parts were left out.' });
+  wrapUp();
 }

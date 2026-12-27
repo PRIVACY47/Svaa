@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanText, clock, downsample, RATE, Segmenter, takeBatch, transcriptText, type Piece, type Segment } from '../../src/notes/audio';
+import { cleanText, clock, downsample, RATE, Segmenter, takeBatch, callText, type Piece, type Segment } from '../../src/notes/audio';
 
 const sound = (seconds: number) => Float32Array.from({ length: Math.round(seconds * RATE) }, (_, i) => 0.2 * Math.sin(i / 5));
 const silence = (seconds: number) => new Float32Array(Math.round(seconds * RATE));
@@ -72,9 +72,12 @@ describe('transcript helpers', () => {
 
   it('writes a readable file', () => {
     expect(clock(65)).toBe('1:05');
-    const text = transcriptText({ id: 'm', title: 'Weekly', date: 'today', language: 'en', notes: 'Ship it',
+    const text = callText({ id: 'm', title: 'Weekly', at: Date.now(), seconds: 65, language: 'en', other: 'Meera', notes: 'Ship it', sound: [], project: null,
+      kept: [{ id: 'k', line: 'b', kind: 'decision', title: 'Go with blue', project: null }],
       lines: [{ id: 'a', speaker: 'me', at: 0, text: 'Hello' }, { id: 'b', speaker: 'others', at: 4, text: 'Hi' }] });
-    expect(text).toContain('My notes\nShip it');
-    expect(text).toContain('[0:00] You: Hello\n[0:04] Others: Hi');
+    expect(text).toContain('Ship it');
+    expect(text).toContain('Go with blue');
+    expect(text).toContain('Meera');
+    expect(text).toContain('[0:00] You: Hello\n[0:04] Meera: Hi');
   });
 });

@@ -5,8 +5,11 @@ import { Icon } from '../components/Icon';
 import { useMotionLevel } from '../lib/appearance';
 import { useStore } from '../lib/store';
 
-/** Where every link into the app goes. Svaa isn't open yet, so they all lead to the Coming soon page. */
-export const appDoor = '/coming-soon';
+/** Where every link into the app goes: setup for someone new, their workspace for everyone else. */
+export const appDoor = (onboarded: boolean) => (onboarded ? '/home' : '/setup');
+
+/** Accounts and paid plans aren't open yet, so Log in and the paid plans lead here. */
+export const soon = '/coming-soon';
 
 export const ease = [0.2, 0.7, 0.2, 1] as const;
 
@@ -99,7 +102,7 @@ export function StartActions({ secondary = 'pricing' }: { secondary?: 'pricing' 
   const level = useMotionLevel();
   return (
     <div className="hero-actions">
-      <Link to={appDoor} className="btn btn-primary btn-lg">{onboarded ? 'Open Svaa' : 'Get started free'} <Icon name="arrow" size={16} /></Link>
+      <Link to={appDoor(onboarded)} className="btn btn-primary btn-lg">{onboarded ? 'Open Svaa' : 'Get started free'} <Icon name="arrow" size={16} /></Link>
       {secondary === 'tour' && <button type="button" className="btn btn-glass btn-lg" onClick={() => scrollToSection('tour', level)}>See how it works</button>}
       {secondary === 'pricing' && <Link to="/pricing" className="btn btn-glass btn-lg">Compare plans</Link>}
     </div>

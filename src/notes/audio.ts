@@ -1,5 +1,6 @@
 // Pure audio and transcript helpers for the Notetaker.
-import type { Meeting, Speaker } from '../lib/types';
+import { when } from '../lib/time';
+import type { Call, Speaker } from '../lib/types';
 
 export const RATE = 16000; // what the speech model expects
 
@@ -104,9 +105,32 @@ export const cleanText = (text: string) =>
 export const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-export const speakerName: Record<Speaker, string> = { me: 'You', others: 'Others' };
+/** How loud a stretch of sound is. */
+export const loudness = (samples: Float32Array) => {
+  let sum = 0;
+  for (const v of samples) sum += v * v;
+  return Math.sqrt(sum / samples.length);
+};
+/** A whole recording as a fixed number of bars, 0 to 1. */
+export function soundBars(heard: number[], bars = 140) {
+  if (!heard.length) return [];
+  const top = Math.max(0.01, ...heard);
+  return Array.from({ length: bars }, (_, i) => {
+    const from = Math.floor((i / bars) * heard.length), to = Math.max(from + 1, Math.floor(((i + 1) / bars) * heard.length));
+    return Math.round(Math.max(0.08, Math.max(...heard.slice(from, to)) / top) * 100) / 100;
+  });
+}
 
-export function transcriptText(m: Meeting): string {
-  const lines = m.lines.map((l) => `[${clock(l.at)}] ${speakerName[l.speaker]}: ${l.text}`);
-  return [m.title, m.date, '', ...(m.notes.trim() ? ['My notes', m.notes.trim(), ''] : []), 'Transcript', ...lines, ''].join('\n');
+export const speakerName = (call: Pick<Call, 'other'>, who: Speaker) => (who === 'me' ? 'You' : call.other || 'Someone else');
+export const keptNames = { decision: 'Decision', step: 'Next step', idea: 'Idea', question: 'Open question' } as const;
+
+/** The whole call as plain text: what to keep, your notes, then every line. */
+export function callText(c: Call): string {
+  return [
+    // A full date: the file will be read long after “today” has passed.
+    c.title, new Date(c.at).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }), '',
+    ...(c.kept.length ? ['What to keep', ...c.kept.map((k) => `- ${keptNames[k.kind]}: ${k.title}`), ''] : []),
+    ...(c.notes.trim() ? ['My notes', c.notes.trim(), ''] : []),
+    'What was said', ...c.lines.map((l) => `[${clock(l.at)}] ${speakerName(c, l.speaker)}: ${l.text}`), '',
+  ].join('\n');
 }

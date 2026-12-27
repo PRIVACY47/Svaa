@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon';
 import { ThemeSwitch } from '../components/ThemeSwitch';
 import { LogoMark } from '../components/Thread';
 import { useStore } from '../lib/store';
-import { appDoor } from './parts';
+import { appDoor, soon } from './parts';
 import '../styles/story.css';
 import '../styles/site.css';
 
@@ -37,8 +37,8 @@ export function Site() {
     return () => removeEventListener('keydown', close);
   }, [menu]);
 
-  const start = <Link to={appDoor} className="btn btn-primary">{onboarded ? 'Open Svaa' : 'Get started'}</Link>;
-  const login = !onboarded && <Link to={appDoor} className="btn btn-ghost site-login">Log in</Link>;
+  const start = <Link to={appDoor(onboarded)} className="btn btn-primary">{onboarded ? 'Open Svaa' : 'Get started'}</Link>;
+  const login = !onboarded && <Link to={soon} className="btn btn-ghost site-login">Log in</Link>;
   const links = (className: string) => pages.map((p) => <NavLink key={p.to} to={p.to} className={className}>{p.name}</NavLink>);
 
   return (
@@ -63,8 +63,8 @@ export function Site() {
           <nav id="site-menu" className="site-menu" aria-label="Site menu">
             {links('site-menu-link')}
             <div className="site-menu-actions">
-              <Link to={appDoor} className="btn btn-primary btn-lg">{onboarded ? 'Open Svaa' : 'Get started free'}</Link>
-              {!onboarded && <Link to={appDoor} className="btn btn-glass btn-lg">Log in</Link>}
+              <Link to={appDoor(onboarded)} className="btn btn-primary btn-lg">{onboarded ? 'Open Svaa' : 'Get started free'}</Link>
+              {!onboarded && <Link to={soon} className="btn btn-glass btn-lg">Log in</Link>}
             </div>
           </nav>
         )}
@@ -84,7 +84,7 @@ export function Site() {
             <p className="foot-h">Product</p>
             <Link to="/features">Features</Link>
             <Link to="/pricing">Pricing</Link>
-            <Link to={appDoor}>Get started free</Link>
+            <Link to={appDoor(onboarded)}>{onboarded ? 'Open Svaa' : 'Get started free'}</Link>
           </nav>
           <nav className="foot-col" aria-label="Company">
             <p className="foot-h">Company</p>

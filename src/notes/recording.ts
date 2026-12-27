@@ -4,7 +4,10 @@ import type { Speaker } from '../lib/types';
 
 export interface State {
   status: 'idle' | 'starting' | 'recording' | 'finishing';
-  meetingId: string | null;
+  callId: string | null;
+  /** When it started, and how loud the last few seconds were, 0 to 1. */
+  since: number;
+  levels: number[];
   /** Model download, or null once it is ready. */
   percent: number | null;
   ready: boolean;
@@ -15,5 +18,5 @@ export interface State {
   note: string;
 }
 
-export const idle: State = { status: 'idle', meetingId: null, percent: null, ready: false, waiting: 0, sources: [], error: '', note: '' };
+export const idle: State = { status: 'idle', callId: null, since: 0, levels: [], percent: null, ready: false, waiting: 0, sources: [], error: '', note: '' };
 export const useRecorder = create<State>(() => idle);

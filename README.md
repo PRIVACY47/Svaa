@@ -2,9 +2,13 @@
 
 A workspace for non-linear work. Start messy. Keep the thread.
 
-The app is being rebuilt in stages; see [the plan](docs/redesign-plan.md). All planned screens are built. In place: the app shell, themes and motion levels, search, quick capture, saved work, the work style quiz, the five Home layouts, Modes, Preferences, Ideas, new project, the project workspace (Canvas, Mind map, Checklist, Document), Ask AI, sharing, Library, Projects, People and the landing page. Screens load on demand to keep first visits fast. The original demo is in [legacy](legacy); open `legacy/index.html` to use it.
+The site is live at https://privacy47.github.io/Svaa/. [What works today](docs/handoff.md), [how the workspace is built](docs/workspace.md) and [how the public site tells its story](docs/landing-story.md) each have their own page.
 
-AI, voice notes on Ideas, and sharing are simulated. The Notetaker is real: it transcribes in the browser with a Whisper model downloaded from Hugging Face on first use. Work is saved in this browser; use **Preferences → Reset demo** to restore the samples.
+- Work is saved in the browser you use. There are no accounts yet. **Settings** can save a copy and open it elsewhere.
+- Svaa AI finds and quotes your own work. It isn't a language model yet.
+- The Notetaker turns speech into text on your device, with a Whisper model downloaded from Hugging Face on first use.
+
+The original demo is in [legacy](legacy); open `legacy/index.html` to use it.
 
 ## Run it
 
@@ -14,12 +18,13 @@ Needs Node 20.19 or newer.
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # static files in dist/
+npm run build:site # the same, in dist-site/, ready to publish
 ```
 
 ## Check it
 
 ```sh
-npm test           # logic compared with the original app
+npm test           # sorting, answers and cutting speech into pieces
 npm run test:e2e   # flows and axe checks, using the installed Microsoft Edge
 
 # Lighthouse (needs Chrome): build, then run `npm run preview -- --port 4173` in another terminal

@@ -1,5 +1,7 @@
 # Svaa redesign plan
 
+> This is the plan for the first rebuild, kept for reference. The workspace was built again in December 2026: see [workspace.md](workspace.md) for how it works now.
+
 Branch: `redesign/classic-futuristic` (from `draft`, commit `8548be6`). Nothing is committed or pushed.
 
 **Status: all stages built. Lighthouse targets met on the landing page, Home and canvas. Screen reader and real device checks remain.**

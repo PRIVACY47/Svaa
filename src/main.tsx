@@ -3,8 +3,6 @@ import { createRoot } from 'react-dom/client';
 import { createHashRouter, Navigate, RouterProvider } from 'react-router';
 import { Root } from './components/Root';
 import './styles/index.css';
-import './styles/pages.css';
-import './styles/workspace.css';
 
 // Each screen is downloaded when first visited.
 const shell = () => import('./components/Shell').then((m) => ({ Component: m.Shell }));
@@ -12,11 +10,7 @@ const home = () => import('./pages/Home').then((m) => ({ Component: m.Home }));
 const project = () => import('./pages/ProjectPage').then((m) => ({ Component: m.ProjectPage }));
 
 // A direct visit to a project starts fetching it at once, without waiting for the router.
-if (import.meta.env.VITE_SITE_ONLY !== 'true' && location.hash.startsWith('#/project/')) void project();
-
-// The public site is built without the app (npm run build:site). An old link into it says it's coming soon.
-const siteOnly = import.meta.env.VITE_SITE_ONLY === 'true';
-const closed = ['/setup', '/home', '/style', '/settings', '/new', '/thoughts', '/notes', '/projects', '/people', '/project/*'];
+if (location.hash.startsWith('#/project/')) void project();
 
 // Hash routes keep the original links, such as #/home, working.
 const router = createHashRouter([
@@ -39,21 +33,24 @@ const router = createHashRouter([
           { path: '/coming-soon', lazy: () => import('./site/Soon').then((m) => ({ Component: m.Soon })) },
         ],
       },
-      ...(siteOnly ? closed.map((path) => ({ path, element: <Navigate to="/coming-soon" replace /> })) : [{ path: '/setup', lazy: () => import('./pages/Setup').then((m) => ({ Component: m.Setup })) },
+      { path: '/setup', lazy: () => import('./pages/Setup').then((m) => ({ Component: m.Setup })) },
+      { path: '/shared/:payload', lazy: () => import('./pages/Shared').then((m) => ({ Component: m.Shared })) },
       {
         lazy: shell,
         children: [
           { path: '/home', lazy: home },
-          { path: '/style', lazy: () => import('./pages/Modes').then((m) => ({ Component: m.Modes })) },
-          { path: '/settings', lazy: () => import('./pages/Preferences').then((m) => ({ Component: m.Preferences })) },
+          { path: '/style', element: <Navigate to="/settings" replace /> },
+          { path: '/settings', lazy: () => import('./pages/Settings').then((m) => ({ Component: m.Settings })) },
           { path: '/new', lazy: () => import('./pages/NewProject').then((m) => ({ Component: m.NewProject })) },
           { path: '/thoughts', lazy: () => import('./pages/Ideas').then((m) => ({ Component: m.Ideas })) },
           { path: '/notes', lazy: () => import('./pages/Notetaker').then((m) => ({ Component: m.Notetaker })) },
+          { path: '/notes/:id', lazy: () => import('./pages/CallPage').then((m) => ({ Component: m.CallPage })) },
+          { path: '/ask', lazy: () => import('./pages/Ask').then((m) => ({ Component: m.Ask })) },
           { path: '/projects', lazy: () => import('./pages/Projects').then((m) => ({ Component: m.Projects })) },
           { path: '/people', lazy: () => import('./pages/People').then((m) => ({ Component: m.People })) },
-          { path: '/project/:id/:tab?', lazy: project },
+          { path: '/project/:id/:view?', lazy: project },
         ],
-      }]),
+      },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

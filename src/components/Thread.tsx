@@ -11,32 +11,3 @@ export function LogoMark({ size = 26 }: { size?: number }) {
   );
 }
 
-/**
- * Where a project stands: phases as quiet dots on one line. Done phases are
- * filled, the current one is ringed, later ones are hollow.
- */
-export function PhaseTrack({ stages, current, onSelect, className = '' }: {
-  stages: string[];
-  current: number;
-  onSelect?: (index: number) => void;
-  className?: string;
-}) {
-  return (
-    <ol className={`phase-track ${className}`} style={{ ['--count' as string]: stages.length }}>
-      {stages.map((name, i) => {
-        const state = i < current ? 'done' : i === current ? 'now' : 'later';
-        const body = (
-          <>
-            <span className="phase-track-dot" aria-hidden="true" />
-            <span className="phase-track-name">{name}</span>
-          </>
-        );
-        return (
-          <li key={`${name}-${i}`} data-state={state} aria-current={i === current ? 'step' : undefined}>
-            {onSelect ? <button type="button" onClick={() => onSelect(i)}>{body}</button> : <span>{body}</span>}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
