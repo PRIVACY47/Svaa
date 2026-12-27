@@ -1,0 +1,1 @@
+var e={fast:{id:`onnx-community/whisper-base`,label:`Faster`,size:`about 80 MB`},accurate:{id:`onnx-community/whisper-small`,label:`More accurate`,size:`about 250 MB`}};export{e as t};
